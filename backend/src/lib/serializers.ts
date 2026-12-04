@@ -1,4 +1,4 @@
-import type { Group, Membership, Notification, User, WishlistItem } from '../db/schema.js';
+import type { Group, Membership, Notification, User, WishlistItem, WishLink } from '../db/schema.js';
 
 export type PublicUser = { id: string; name: string; avatarUrl: string | null; deleted: boolean };
 
@@ -38,7 +38,9 @@ export const wishlistItem = (i: WishlistItem) => ({
   title: i.title,
   comment: i.comment,
   url: i.url,
-  links: i.links ?? [],
+  links: ((i.links ?? []) as unknown[]).map((l) =>
+    typeof l === 'string' ? { url: l, price: null } : { url: (l as WishLink).url, price: (l as WishLink).price ?? null },
+  ),
   imageUrl: i.imageUrl,
   price: i.price,
   currency: i.currency,

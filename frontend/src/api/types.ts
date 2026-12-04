@@ -66,6 +66,11 @@ export interface InvitePreview {
   alreadyMember: boolean;
 }
 
+export interface WishLink {
+  url: string;
+  price: number | null;
+}
+
 export interface WishlistItem {
   id: string;
   title: string;
@@ -74,7 +79,7 @@ export interface WishlistItem {
   imageUrl: string | null;
   price: number | null;
   currency: string | null;
-  links: string[];
+  links: WishLink[];
   priority: boolean;
 }
 

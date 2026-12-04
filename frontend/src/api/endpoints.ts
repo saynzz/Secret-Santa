@@ -25,6 +25,7 @@ import type {
   RevealPair,
   Wishlist,
   WishlistItem,
+  WishLink,
 } from './types';
 
 const get = <T>(p: string) => request<T>('GET', p);
@@ -50,7 +51,7 @@ export type WishlistItemInput = {
   imageUrl?: string | null;
   price?: number | null;
   currency?: string | null;
-  links?: string[];
+  links?: WishLink[];
   priority?: boolean;
 };
 

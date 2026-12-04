@@ -81,10 +81,27 @@ check(item.status === 201, 'позиция вишлиста добавлена')
     currency: 'USD',
     priority: true,
     url: 'https://kaspi.kz/shop/p/pled',
-    links: ['https://ozon.kz/pled', 'https://wildberries.kz/pled', 'https://ozon.kz/pled', 'https://kaspi.kz/shop/p/pled'],
+    links: [
+      { url: 'https://ozon.kz/pled', price: 8490 },
+      { url: 'https://wildberries.kz/pled', price: null },
+      { url: 'https://ozon.kz/pled', price: 1 },
+      { url: 'https://kaspi.kz/shop/p/pled', price: 2 },
+    ],
   });
   check(ok.status === 201 && ok.body.currency === g.currency, 'цена в пределах бюджета принята, валюта — как у группы');
-  check(JSON.stringify(ok.body.links) === JSON.stringify(['https://ozon.kz/pled', 'https://wildberries.kz/pled']), 'дополнительные ссылки сохранены без дублей');
+  check(
+    JSON.stringify(ok.body.links) ===
+      JSON.stringify([
+        { url: 'https://ozon.kz/pled', price: 8490 },
+        { url: 'https://wildberries.kz/pled', price: null },
+      ]),
+    'у каждой ссылки своя цена, дубли убраны',
+  );
+  const linkOver = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'X', links: [{ url: 'https://a.kz/1', price: g.budget + 1 }] });
+  check(linkOver.status === 400 && linkOver.body.error.code === 'PRICE_OVER_BUDGET', 'цена у дополнительной ссылки тоже не выше бюджета');
+  const legacy = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'Старый формат', links: ['https://a.kz/old'] });
+  check(legacy.status === 201 && legacy.body.links[0].url === 'https://a.kz/old' && legacy.body.links[0].price === null, 'ссылки строкой тоже принимаются');
+  await call('DELETE', `/groups/${gid}/wishlist/items/${legacy.body.id}`, c.token);
   const tooMany = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'X', links: Array.from({ length: 5 }, (_, i) => `https://a.kz/${i}`) });
   check(tooMany.status === 400, 'больше 4 дополнительных ссылок нельзя');
   const xss = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'X', links: ['javascript:alert(1)'] });

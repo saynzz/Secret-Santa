@@ -10,6 +10,11 @@ import {
   decodeEntities,
   fetchImageAsDataUrl,
   isPrivateIp,
+  jsonAfter,
+  ozonPath,
+  parseOzonWidgets,
+  siteInfo,
+  wildberriesImageUrls,
   linkPreview,
   parseHtml,
   parsePrice,
@@ -49,7 +54,7 @@ describe('разбор страницы товара', () => {
       imageUrl: 'https://cdn.example.kz/p/1.jpg',
       price: 12990,
       currency: 'KZT',
-      siteName: 'kaspi.kz',
+      siteName: 'Kaspi.kz',
     });
   });
 
@@ -99,6 +104,66 @@ describe('разбор страницы товара', () => {
   });
 });
 
+describe('маркетплейсы', () => {
+  it('Kaspi: название, цена и фото из BACKEND.components.item', () => {
+    const html = `<html><head><title>Kaspi Магазин</title></head><body><script>
+      BACKEND.components.item = {"card":{"id":"113137790","title":"Apple iPhone 15 128Gb черный","price":389990,"promoConditions":{"x":"a}b"}},
+      "galleryImages":[{"large":"https://resources.cdn-kaspi.kz/img/m/p/h1.jpg?format=gallery-large","small":"s.jpg"}]};
+      BACKEND.components.other = {};</script></body></html>`;
+    expect(parseHtml(html, 'https://kaspi.kz/shop/p/apple-iphone-15-128gb-chernyi-113137790/')).toEqual({
+      title: 'Apple iPhone 15 128Gb черный',
+      imageUrl: 'https://resources.cdn-kaspi.kz/img/m/p/h1.jpg?format=gallery-large',
+      price: 389990,
+      currency: 'KZT',
+      siteName: 'Kaspi.kz',
+    });
+  });
+
+  it('Kaspi: если нет JSON, берётся OpenGraph, валюта — тенге', () => {
+    const html = `<meta property="og:title" content="Плед 200x220"><meta itemprop="price" content="8990">`;
+    expect(parseHtml(html, 'https://kaspi.kz/shop/p/pled-1/')).toMatchObject({ title: 'Плед 200x220', price: 8990, currency: 'KZT' });
+  });
+
+  it('microdata: цена текстом внутри itemprop', () => {
+    const html = `<title>Наушники</title><span class="p" itemprop="price">12 990 ₸</span>`;
+    expect(parseHtml(html, 'https://shop.kz/x')).toMatchObject({ price: 12990, currency: 'KZT' });
+  });
+
+  it('jsonAfter: фигурные скобки внутри строк не ломают разбор', () => {
+    expect(jsonAfter('x = {"a":"}{","b":{"c":1}}; y', 'x =')).toEqual({ a: '}{', b: { c: 1 } });
+    expect(jsonAfter('нет маркера', 'x =')).toBeNull();
+  });
+
+  it('названия магазинов и валюта по домену', () => {
+    expect(siteInfo('www.ozon.kz')).toEqual({ name: 'Ozon', currency: 'KZT' });
+    expect(siteInfo('wildberries.ru')).toEqual({ name: 'Wildberries', currency: 'RUB' });
+    expect(siteInfo('shop.example.com')).toEqual({ name: 'shop.example.com', currency: null });
+  });
+
+  it('Ozon: путь товара и разбор виджетов', () => {
+    expect(ozonPath(new URL('https://www.ozon.kz/product/pled-123456/?asb=1'))).toBe('/product/pled-123456/');
+    expect(ozonPath(new URL('https://www.ozon.kz/category/x/'))).toBeNull();
+    const json = {
+      widgetStates: {
+        'webProductHeading-3385933-default-1': JSON.stringify({ title: 'Плед флисовый' }),
+        'webPrice-3121879-default-1': JSON.stringify({ cardPrice: '7 490 ₸', price: '7 990 ₸' }),
+        'webGallery-3311629-default-1': JSON.stringify({ coverImage: 'https://ir.ozone.ru/s3/x.jpg' }),
+      },
+    };
+    expect(parseOzonWidgets(json, 'www.ozon.kz')).toEqual({
+      title: 'Плед флисовый',
+      price: 7490,
+      imageUrl: 'https://ir.ozone.ru/s3/x.jpg',
+      currency: 'KZT',
+      siteName: 'Ozon',
+    });
+  });
+
+  it('Wildberries: адрес фото по номеру товара', () => {
+    expect(wildberriesImageUrls('12345678')[0]).toBe('https://basket-01.wbbasket.ru/vol123/part12345/12345678/images/big/1.webp');
+  });
+});
+
 describe('linkPreview целиком (сеть подменена)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -114,7 +179,26 @@ describe('linkPreview целиком (сеть подменена)', () => {
     const f = vi.mocked(fetch);
     const r = await linkPreview('https://www.wildberries.kz/catalog/123456/detail.aspx');
     expect(r).toMatchObject({ title: 'Bork Чайник', price: 25990, currency: 'KZT', siteName: 'Wildberries' });
-    expect(String(f.mock.calls[0][0])).toContain('card.wb.ru/cards/v2/detail?appType=1&curr=kzt');
+    expect(String(f.mock.calls[0][0])).toContain('card.wb.ru/cards/v4/detail?appType=1&curr=kzt');
+  });
+
+  it('Ozon: страница закрыта антиботом — данные берутся из API страницы', async () => {
+    const widgets = {
+      widgetStates: {
+        'webProductHeading-1': JSON.stringify({ title: 'Термокружка' }),
+        'webPrice-1': JSON.stringify({ price: '5 990 ₸' }),
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (u: URL | string) =>
+        String(u).includes('/api/entrypoint-api.bx/')
+          ? new Response(JSON.stringify(widgets), { headers: { 'content-type': 'application/json' } })
+          : new Response('blocked', { status: 403 }),
+      ),
+    );
+    const r = await linkPreview('https://www.ozon.kz/product/termokruzhka-42/');
+    expect(r).toMatchObject({ title: 'Термокружка', price: 5990, currency: 'KZT', siteName: 'Ozon' });
   });
 
   it('редирект на внутренний адрес блокируется', async () => {

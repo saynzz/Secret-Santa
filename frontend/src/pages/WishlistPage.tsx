@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link2, Loader2, Pencil, Plus, Sparkle, Star, X } from 'lucide-react';
+import { Check, Link2, Loader2, Pencil, Plus, Sparkle, Star, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -8,28 +8,49 @@ import type { WishlistItem } from '../api/types';
 import { BackLink, ErrorText, Loading, Stamp } from '../components/ui';
 import { formatMoney, safeHttpUrl } from '../lib/format';
 
-const MAX_EXTRA_LINKS = 4;
+const MAX_SHOPS = 5;
+
+type Offer = {
+  key: number;
+  url: string;
+  price: string;
+  state: 'idle' | 'loading' | 'ok' | 'fail';
+  site: string | null;
+  foreign: string | null;
+};
 
 type Draft = {
   title: string;
   comment: string;
-  url: string;
-  links: string[];
   imageUrl: string;
-  price: string;
   priority: boolean;
+  offers: Offer[];
 };
 
-const EMPTY: Draft = { title: '', comment: '', url: '', links: [], imageUrl: '', price: '', priority: false };
+let seq = 0;
+const offer = (url = '', price: number | null = null): Offer => ({
+  key: ++seq,
+  url,
+  price: price != null ? String(price) : '',
+  state: 'idle',
+  site: null,
+  foreign: null,
+});
+
+const emptyDraft = (): Draft => ({
+  title: '',
+  comment: '',
+  imageUrl: '',
+  priority: false,
+  offers: [offer()],
+});
 
 const fromItem = (i: WishlistItem): Draft => ({
   title: i.title,
   comment: i.comment ?? '',
-  url: i.url ?? '',
-  links: [...(i.links ?? [])],
   imageUrl: i.imageUrl ?? '',
-  price: i.price != null ? String(i.price) : '',
   priority: i.priority,
+  offers: [offer(i.url ?? '', i.price), ...(i.links ?? []).map((l) => offer(l.url, l.price))],
 });
 
 const hostOf = (url: string) => {
@@ -40,67 +61,105 @@ const hostOf = (url: string) => {
   }
 };
 
+const looksLikeUrl = (v: string) => /^https?:\/\/\S+\.\S+/.test(v.trim());
+const num = (v: string) => (v.trim() === '' ? null : Number(v));
+
 export function WishlistPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const qc = useQueryClient();
   const key = ['wishlist', id];
-  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => api.wishlist.get(id) });
-  const { data: group } = useQuery({ queryKey: ['group', id], queryFn: () => api.groups.get(id) });
+  const { data, isLoading } = useQuery({
+    queryKey: key,
+    queryFn: () => api.wishlist.get(id),
+  });
+  const { data: group } = useQuery({
+    queryKey: ['group', id],
+    queryFn: () => api.groups.get(id),
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: key });
 
   const budget = group?.budget ?? 0;
   const currency = group?.currency ?? 'KZT';
 
-  const [item, setItem] = useState<Draft>(EMPTY);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [foreignPrice, setForeignPrice] = useState<string | null>(null);
   const [meta, setMeta] = useState({ dontGift: '', sizes: '', interests: '' });
   const [saved, setSaved] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const requested = useRef(new Map<number, string>());
 
   useEffect(() => {
-    if (data) setMeta({ dontGift: data.dontGift ?? '', sizes: data.sizes ?? '', interests: data.interests ?? '' });
+    if (data)
+      setMeta({
+        dontGift: data.dontGift ?? '',
+        sizes: data.sizes ?? '',
+        interests: data.interests ?? '',
+      });
   }, [data]);
 
-  const priceNum = item.price.trim() === '' ? null : Number(item.price);
-  const overBudget = priceNum != null && budget > 0 && priceNum > budget;
-  const share = priceNum != null && budget > 0 ? Math.min(priceNum / budget, 1) : 0;
+  const isOver = (p: number | null) => p != null && budget > 0 && p > budget;
+  const prices = draft.offers.map((o) => num(o.price)).filter((p): p is number => p != null);
+  const anyOver = prices.some(isOver);
+  const top = prices.length ? Math.max(...prices) : null;
+  const loading = draft.offers.some((o) => o.state === 'loading');
 
-  const preview = useMutation({
-    mutationFn: (url: string) => api.linkPreview(url),
-    onSuccess: (p) => {
-      const sameCurrency = !p.currency || p.currency === currency;
-      setForeignPrice(p.price != null && !sameCurrency ? formatMoney(p.price, p.currency!) : null);
-      setItem((cur) => ({
-        ...cur,
-        url: p.url,
-        title: p.title ?? cur.title,
-        imageUrl: p.imageUrl ?? '',
-        price: p.price != null && sameCurrency ? String(p.price) : cur.price,
+  const patchOffer = (k: number, patch: Partial<Offer>) =>
+    setDraft((d) => ({
+      ...d,
+      offers: d.offers.map((o) => (o.key === k ? { ...o, ...patch } : o)),
+    }));
+
+  const fetchOffer = async (k: number, raw: string) => {
+    const url = raw.trim();
+    if (!looksLikeUrl(url) || requested.current.get(k) === url) return;
+    requested.current.set(k, url);
+    patchOffer(k, { state: 'loading', foreign: null });
+    try {
+      const p = await api.linkPreview(url);
+      if (requested.current.get(k) !== url) return;
+      const same = !p.currency || p.currency === currency;
+      setDraft((d) => ({
+        ...d,
+        title: d.title.trim() ? d.title : (p.title ?? ''),
+        imageUrl: d.imageUrl || (p.imageUrl ?? ''),
+        offers: d.offers.map((o) =>
+          o.key === k
+            ? {
+                ...o,
+                url: p.url,
+                state: 'ok',
+                site: p.siteName,
+                price: p.price != null && same ? String(p.price) : o.price,
+                foreign: p.price != null && !same ? formatMoney(p.price, p.currency!) : null,
+              }
+            : o,
+        ),
       }));
-    },
-  });
-  const tryPreview = (url: string) => {
-    if (/^https?:\/\/\S+\.\S+/.test(url.trim())) preview.mutate(url.trim());
+    } catch {
+      if (requested.current.get(k) !== url) return;
+      patchOffer(k, { state: 'fail', site: hostOf(url) });
+    }
   };
 
   const reset = () => {
-    setItem(EMPTY);
+    requested.current.clear();
+    setDraft(emptyDraft());
     setEditingId(null);
-    setForeignPrice(null);
-    preview.reset();
   };
 
-  const payload = () => ({
-    title: item.title.trim(),
-    comment: item.comment.trim() || null,
-    url: item.url.trim() || null,
-    imageUrl: item.imageUrl || null,
-    price: priceNum,
-    links: item.links.map((l) => l.trim()).filter(Boolean),
-    priority: item.priority,
-  });
+  const payload = () => {
+    const [main, ...rest] = draft.offers;
+    return {
+      title: draft.title.trim(),
+      comment: draft.comment.trim() || null,
+      imageUrl: draft.imageUrl || null,
+      priority: draft.priority,
+      url: main.url.trim() || null,
+      price: num(main.price),
+      links: rest.filter((o) => o.url.trim()).map((o) => ({ url: o.url.trim(), price: num(o.price) })),
+    };
+  };
 
   const save = useMutation({
     mutationFn: () => (editingId ? api.wishlist.updateItem(id, editingId, payload()) : api.wishlist.addItem(id, payload())),
@@ -130,14 +189,13 @@ export function WishlistPage() {
   });
 
   const startEdit = (i: WishlistItem) => {
-    preview.reset();
-    setForeignPrice(null);
+    requested.current.clear();
+    const d = fromItem(i);
+    d.offers.forEach((o) => o.url && requested.current.set(o.key, o.url));
     setEditingId(i.id);
-    setItem(fromItem(i));
+    setDraft(d);
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-
-  const setLink = (n: number, v: string) => setItem((cur) => ({ ...cur, links: cur.links.map((l, k) => (k === n ? v : l)) }));
 
   if (isLoading) return <Loading />;
 
@@ -179,7 +237,7 @@ export function WishlistPage() {
         className="card scroll-mt-24 space-y-4"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          if (!overBudget) save.mutate();
+          if (!anyOver) save.mutate();
         }}
       >
         <div className="flex items-center justify-between gap-3">
@@ -191,74 +249,149 @@ export function WishlistPage() {
           )}
         </div>
 
-        <div>
-          <label className="label" htmlFor="wurl">{t('wishlist.linkLabel')}</label>
-          <div className="relative">
-            <Link2 size={18} aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink/35" />
-            <input
-              id="wurl"
-              className="input pr-10 pl-10"
-              type="url"
-              inputMode="url"
-              placeholder="https://kaspi.kz/shop/p/…"
-              value={item.url}
-              onChange={(e) => setItem({ ...item, url: e.target.value })}
-              onPaste={(e) => tryPreview(e.clipboardData.getData('text'))}
-              onBlur={(e) => !editingId && !preview.data && !preview.isPending && tryPreview(e.target.value)}
-            />
-            {preview.isPending && (
-              <Loader2 size={18} aria-label={t('common.loading')} className="absolute top-1/2 right-3.5 -translate-y-1/2 animate-spin text-sky" />
-            )}
-          </div>
-          <p className="mt-1.5 text-xs text-ink/50">
-            {preview.isSuccess ? t('wishlist.linkFilled', { site: preview.data.siteName }) : t('wishlist.linkHint')}
-          </p>
-        </div>
-        {preview.isError && <ErrorText error={preview.error} />}
-
-        <div className="space-y-2">
-          {item.links.map((l, n) => (
-            <div key={n} className="flex gap-2">
-              <input
-                className="input"
-                type="url"
-                inputMode="url"
-                placeholder="https://"
-                aria-label={t('wishlist.extraLink', { n: n + 2 })}
-                value={l}
-                onChange={(e) => setLink(n, e.target.value)}
-              />
-              <button
-                type="button"
-                aria-label={t('wishlist.removeLink')}
-                className="grid size-11 shrink-0 place-items-center rounded-xl text-ink/40 ring-1 ring-white/10 transition hover:bg-lantern/10 hover:text-lantern"
-                onClick={() => setItem({ ...item, links: item.links.filter((_, k) => k !== n) })}
+        <fieldset className="min-w-0 space-y-2.5">
+          <legend className="label">{t('wishlist.whereToBuy')}</legend>
+          <p className="-mt-1 text-xs text-ink/50">{t('wishlist.whereHint')}</p>
+          {draft.offers.map((o, n) => {
+            const over = isOver(num(o.price));
+            return (
+              <div
+                key={o.key}
+                className={`space-y-2 rounded-xl p-2.5 ring-1 transition ${over ? 'bg-lantern/[.06] ring-lantern/45' : 'bg-white/[.03] ring-white/10'}`}
               >
-                <X size={16} />
-              </button>
-            </div>
-          ))}
-          {item.links.length < MAX_EXTRA_LINKS ? (
+                <div className="flex gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Link2 size={17} aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink/35" />
+                    <input
+                      className="input pr-10 pl-10"
+                      type="url"
+                      inputMode="url"
+                      placeholder={n === 0 ? 'https://kaspi.kz/shop/p/…' : 'https://'}
+                      aria-label={t('wishlist.shopLink', { n: n + 1 })}
+                      value={o.url}
+                      onChange={(e) =>
+                        patchOffer(o.key, {
+                          url: e.target.value,
+                          state: 'idle',
+                          foreign: null,
+                        })
+                      }
+                      onPaste={(e) => {
+                        const v = e.clipboardData.getData('text');
+                        if (looksLikeUrl(v)) setTimeout(() => fetchOffer(o.key, v));
+                      }}
+                      onBlur={(e) => fetchOffer(o.key, e.target.value)}
+                    />
+                    {o.state === 'loading' && (
+                      <Loader2
+                        size={17}
+                        aria-label={t('wishlist.fetching')}
+                        className="absolute top-1/2 right-3.5 -translate-y-1/2 animate-spin text-sky"
+                      />
+                    )}
+                    {o.state === 'ok' && (
+                      <Check size={17} aria-hidden className="absolute top-1/2 right-3.5 -translate-y-1/2 text-spruce" />
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative w-36 shrink-0">
+                    <input
+                      className="input py-2 pr-14"
+                      type="number"
+                      min={0}
+                      max={budget > 0 ? budget : undefined}
+                      step="any"
+                      placeholder={t('wishlist.price')}
+                      aria-label={t('wishlist.shopPrice', { n: n + 1 })}
+                      aria-invalid={over}
+                      value={o.price}
+                      onChange={(e) => patchOffer(o.key, { price: e.target.value })}
+                    />
+                    <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-semibold text-ink/50">
+                      {currency}
+                    </span>
+                  </div>
+                  {draft.offers.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={t('wishlist.removeLink')}
+                      className="ml-auto grid size-10 shrink-0 place-items-center rounded-xl text-ink/40 ring-1 ring-white/10 transition hover:bg-lantern/10 hover:text-lantern"
+                      onClick={() => {
+                        requested.current.delete(o.key);
+                        setDraft((d) => ({
+                          ...d,
+                          offers: d.offers.filter((x) => x.key !== o.key),
+                        }));
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
+                <OfferNote o={o} over={over} />
+              </div>
+            );
+          })}
+          {draft.offers.length < MAX_SHOPS ? (
             <button
               type="button"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky hover:underline"
-              onClick={() => setItem({ ...item, links: [...item.links, ''] })}
+              onClick={() => setDraft((d) => ({ ...d, offers: [...d.offers, offer()] }))}
             >
               <Plus size={15} /> {t('wishlist.addLink')}
             </button>
           ) : (
-            <p className="text-xs text-ink/50">{t('wishlist.linksLimit', { n: MAX_EXTRA_LINKS })}</p>
+            <p className="text-xs text-ink/50">{t('wishlist.linksLimit', { n: MAX_SHOPS })}</p>
           )}
-        </div>
+        </fieldset>
+
+        {budget > 0 && (
+          <div className="space-y-1.5" aria-live="polite">
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full transition-[width] duration-300"
+                style={{
+                  width: `${anyOver ? 100 : top != null ? Math.min(top / budget, 1) * 100 : 0}%`,
+                  background: anyOver ? 'var(--color-lantern)' : 'linear-gradient(90deg, var(--color-candle), var(--color-sky))',
+                }}
+              />
+            </div>
+            <p className={`text-xs ${anyOver ? 'font-semibold text-lantern' : 'text-ink/50'}`}>
+              {anyOver
+                ? t('wishlist.overBudget', {
+                    budget: formatMoney(budget, currency),
+                  })
+                : top != null
+                  ? t('wishlist.budgetOf', {
+                      price: formatMoney(top, currency),
+                      budget: formatMoney(budget, currency),
+                    })
+                  : t('wishlist.budgetCap', {
+                      budget: formatMoney(budget, currency),
+                    })}
+            </p>
+          </div>
+        )}
 
         <div className="flex gap-3">
-          {item.imageUrl && (
-            <img
-              src={item.imageUrl}
-              alt=""
-              className="size-20 shrink-0 rounded-xl bg-white object-contain ring-1 ring-ink/10"
-              onError={() => setItem({ ...item, imageUrl: '' })}
-            />
+          {draft.imageUrl && (
+            <div className="relative shrink-0">
+              <img
+                src={draft.imageUrl}
+                alt=""
+                className="size-20 rounded-xl bg-white object-contain ring-1 ring-ink/10"
+                onError={() => setDraft((d) => ({ ...d, imageUrl: '' }))}
+              />
+              <button
+                type="button"
+                aria-label={t('wishlist.removePhoto')}
+                className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-night text-ink/70 ring-1 ring-white/20 hover:text-lantern"
+                onClick={() => setDraft((d) => ({ ...d, imageUrl: '' }))}
+              >
+                <X size={12} />
+              </button>
+            </div>
           )}
           <div className="min-w-0 flex-1 space-y-2">
             <input
@@ -267,62 +400,28 @@ export function WishlistPage() {
               maxLength={200}
               placeholder={t('wishlist.itemTitle')}
               aria-label={t('wishlist.itemTitle')}
-              value={item.title}
-              onChange={(e) => setItem({ ...item, title: e.target.value })}
+              value={draft.title}
+              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
-            <div className="relative">
-              <input
-                className="input pr-16"
-                type="number"
-                min={0}
-                max={budget > 0 ? budget : undefined}
-                step="any"
-                placeholder={t('wishlist.price')}
-                aria-label={t('wishlist.price')}
-                aria-invalid={overBudget}
-                aria-describedby="wbudget"
-                value={item.price}
-                onChange={(e) => setItem({ ...item, price: e.target.value })}
-              />
-              <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-semibold text-ink/50">{currency}</span>
-            </div>
+            <input
+              className="input"
+              maxLength={1000}
+              placeholder={t('wishlist.comment')}
+              aria-label={t('wishlist.comment')}
+              value={draft.comment}
+              onChange={(e) => setDraft({ ...draft, comment: e.target.value })}
+            />
           </div>
         </div>
 
-        {budget > 0 && (
-          <div id="wbudget" className="space-y-1.5" aria-live="polite">
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full transition-[width] duration-300"
-                style={{
-                  width: `${overBudget ? 100 : share * 100}%`,
-                  background: overBudget ? 'var(--color-lantern)' : 'linear-gradient(90deg, var(--color-candle), var(--color-sky))',
-                }}
-              />
-            </div>
-            <p className={`text-xs ${overBudget ? 'font-semibold text-lantern' : 'text-ink/50'}`}>
-              {overBudget
-                ? t('wishlist.overBudget', { budget: formatMoney(budget, currency) })
-                : priceNum != null
-                  ? t('wishlist.budgetOf', { price: formatMoney(priceNum, currency), budget: formatMoney(budget, currency) })
-                  : t('wishlist.budgetCap', { budget: formatMoney(budget, currency) })}
-            </p>
-            {foreignPrice && <p className="text-xs text-ink/50">{t('wishlist.otherCurrency', { price: foreignPrice, currency })}</p>}
-          </div>
-        )}
-
-        <input
-          className="input"
-          maxLength={1000}
-          placeholder={t('wishlist.comment')}
-          aria-label={t('wishlist.comment')}
-          value={item.comment}
-          onChange={(e) => setItem({ ...item, comment: e.target.value })}
-        />
-
         <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-white/[.04] p-3 ring-1 ring-white/10 transition has-[:checked]:bg-candle/[.08] has-[:checked]:ring-candle/40">
-          <input type="checkbox" className="peer sr-only" checked={item.priority} onChange={(e) => setItem({ ...item, priority: e.target.checked })} />
-          <Star size={20} aria-hidden className={item.priority ? 'fill-candle text-candle' : 'text-ink/40'} />
+          <input
+            type="checkbox"
+            className="sr-only"
+            checked={draft.priority}
+            onChange={(e) => setDraft({ ...draft, priority: e.target.checked })}
+          />
+          <Star size={20} aria-hidden className={draft.priority ? 'fill-candle text-candle' : 'text-ink/40'} />
           <span className="min-w-0">
             <span className="block text-sm font-bold">{t('wishlist.priority')}</span>
             <span className="block text-xs text-ink/50">{t('wishlist.priorityHint')}</span>
@@ -330,7 +429,7 @@ export function WishlistPage() {
         </label>
 
         <ErrorText error={save.error} />
-        <button className="btn-primary w-full" disabled={save.isPending || !item.title.trim() || overBudget}>
+        <button className="btn-primary w-full" disabled={save.isPending || loading || !draft.title.trim() || anyOver}>
           {editingId ? (
             t('wishlist.saveEdit')
           ) : (
@@ -342,7 +441,9 @@ export function WishlistPage() {
       </form>
 
       <section className="card space-y-2">
-        <label className="label" htmlFor="winterests">{t('wishlist.interests')}</label>
+        <label className="label" htmlFor="winterests">
+          {t('wishlist.interests')}
+        </label>
         <textarea
           id="winterests"
           className="input"
@@ -353,10 +454,27 @@ export function WishlistPage() {
           onChange={(e) => setMeta({ ...meta, interests: e.target.value })}
         />
         <p className="text-xs text-ink/50">{t('wishlist.interestsHint')}</p>
-        <label className="label pt-2" htmlFor="wdont">{t('wishlist.dontGift')}</label>
-        <textarea id="wdont" className="input" rows={2} maxLength={1000} value={meta.dontGift} onChange={(e) => setMeta({ ...meta, dontGift: e.target.value })} />
-        <label className="label" htmlFor="wsizes">{t('wishlist.sizes')}</label>
-        <input id="wsizes" className="input" maxLength={200} value={meta.sizes} onChange={(e) => setMeta({ ...meta, sizes: e.target.value })} />
+        <label className="label pt-2" htmlFor="wdont">
+          {t('wishlist.dontGift')}
+        </label>
+        <textarea
+          id="wdont"
+          className="input"
+          rows={2}
+          maxLength={1000}
+          value={meta.dontGift}
+          onChange={(e) => setMeta({ ...meta, dontGift: e.target.value })}
+        />
+        <label className="label" htmlFor="wsizes">
+          {t('wishlist.sizes')}
+        </label>
+        <input
+          id="wsizes"
+          className="input"
+          maxLength={200}
+          value={meta.sizes}
+          onChange={(e) => setMeta({ ...meta, sizes: e.target.value })}
+        />
         <ErrorText error={saveMeta.error} />
         <button className="btn-secondary w-full" onClick={() => saveMeta.mutate()}>
           {saved ? t('common.saved') : t('common.save')}
@@ -364,6 +482,18 @@ export function WishlistPage() {
       </section>
     </div>
   );
+}
+
+function OfferNote({ o, over }: { o: Offer; over: boolean }) {
+  const { t } = useTranslation();
+  if (over) return <p className="px-1 text-xs font-semibold text-lantern">{t('wishlist.rowOver')}</p>;
+  if (o.state === 'loading') return <p className="px-1 text-xs text-ink/50">{t('wishlist.fetching')}</p>;
+  if (o.state === 'fail') return <p className="px-1 text-xs text-ink/55">{t('wishlist.fetchFailed', { site: o.site })}</p>;
+  if (o.state === 'ok' && o.foreign)
+    return <p className="px-1 text-xs text-ink/55">{t('wishlist.otherCurrencyShort', { price: o.foreign })}</p>;
+  if (o.state === 'ok') return <p className="truncate px-1 text-xs font-semibold text-spruce">{t('wishlist.fetched', { site: o.site })}</p>;
+  if (o.url.trim() && looksLikeUrl(o.url)) return <p className="truncate px-1 text-xs text-ink/45">{hostOf(o.url)}</p>;
+  return null;
 }
 
 export function WishItem({
@@ -383,8 +513,15 @@ export function WishItem({
 }) {
   const { t } = useTranslation();
   const [imgOk, setImgOk] = useState(true);
-  const links = [i.url, ...(i.links ?? [])].map((l) => safeHttpUrl(l)).filter((l): l is string => !!l);
-  const over = i.price != null && budget > 0 && i.price > budget;
+  const cur = i.currency ?? 'KZT';
+  const shops = [...(i.url ? [{ url: i.url, price: i.price }] : []), ...(i.links ?? [])].flatMap((l) => {
+    const safe = safeHttpUrl(l.url);
+    return safe ? [{ url: safe, price: l.price }] : [];
+  });
+  const prices = [i.price, ...(i.links ?? []).map((l) => l.price)].filter((p): p is number => p != null);
+  const low = prices.length ? Math.min(...prices) : null;
+  const several = new Set(prices).size > 1;
+  const over = (p: number | null) => p != null && budget > 0 && p > budget;
   return (
     <li
       className={`flex items-start gap-3 rounded-xl p-3 ring-1 transition ${
@@ -412,25 +549,34 @@ export function WishItem({
             </span>
           )}
         </div>
-        {i.price != null && (
+        {low != null && (
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <span className={over ? 'text-lantern' : 'text-spruce'}>{formatMoney(i.price, i.currency ?? 'KZT')}</span>
-            {over && <span className="rounded-full bg-lantern/15 px-2 py-0.5 text-[11px] font-bold text-lantern">{t('wishlist.overBudgetTag')}</span>}
+            <span className={over(low) ? 'text-lantern' : 'text-spruce'}>
+              {several ? t('wishlist.fromPrice', { price: formatMoney(low, cur) }) : formatMoney(low, cur)}
+            </span>
+            {prices.some(over) && (
+              <span className="rounded-full bg-lantern/15 px-2 py-0.5 text-[11px] font-bold text-lantern">
+                {t('wishlist.overBudgetTag')}
+              </span>
+            )}
           </div>
         )}
         {i.comment && <div className="text-sm break-words text-ink/60">{i.comment}</div>}
-        {links.length > 0 && (
+        {shops.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {links.map((l) => (
+            {shops.map((s) => (
               <a
-                key={l}
-                href={l}
+                key={s.url}
+                href={s.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white/[.06] px-2.5 py-1 text-xs font-semibold text-lantern ring-1 ring-white/10 transition hover:bg-lantern/10"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/[.06] px-2.5 py-1 text-xs font-semibold ring-1 ring-white/10 transition hover:bg-lantern/10"
               >
-                <Link2 size={12} aria-hidden className="shrink-0" />
-                <span className="truncate">{hostOf(l)}</span>
+                <Link2 size={12} aria-hidden className="shrink-0 text-lantern" />
+                <span className="truncate text-lantern">{hostOf(s.url)}</span>
+                {s.price != null && (
+                  <span className={`shrink-0 ${over(s.price) ? 'text-lantern' : 'text-ink/75'}`}>{formatMoney(s.price, cur)}</span>
+                )}
               </a>
             ))}
           </div>

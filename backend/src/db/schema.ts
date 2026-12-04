@@ -1,5 +1,7 @@
 import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
+export type WishLink = { url: string; price: number | null };
+
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const id = () => uuid('id').primaryKey().defaultRandom();
 
@@ -76,7 +78,7 @@ export const wishlistItems = pgTable('wishlist_items', {
   title: text('title').notNull(),
   comment: text('comment'),
   url: text('url'),
-  links: jsonb('links').$type<string[]>().notNull().default([]),
+  links: jsonb('links').$type<WishLink[]>().notNull().default([]),
   imageUrl: text('image_url'),
   price: integer('price'),
   currency: text('currency'),

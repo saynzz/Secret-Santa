@@ -5,7 +5,7 @@ import { db, memberships, wishlistItems } from '../db/index.js';
 import { requireMember } from '../lib/access.js';
 import { requireAuth } from '../lib/auth.js';
 import { badRequest, notFound } from '../lib/errors.js';
-import type { Group } from '../db/schema.js';
+import type { Group, WishLink } from '../db/schema.js';
 import { httpUrl, imageDataUrl } from '../lib/images.js';
 import { fetchImageAsDataUrl } from '../services/linkPreview.js';
 import { wishlist, wishlistItem } from '../lib/serializers.js';
@@ -19,36 +19,42 @@ const metaSchema = z.object({
 
 export const MAX_EXTRA_LINKS = 4;
 
+const linkSchema = z
+  .union([httpUrl(), z.object({ url: httpUrl(), price: z.number().int().min(0).nullable().optional() })])
+  .transform((l): WishLink => (typeof l === 'string' ? { url: l, price: null } : { url: l.url, price: l.price ?? null }));
+
 const itemSchema = z.object({
   title: z.string().trim().min(1).max(200),
   comment: z.string().trim().max(1000).nullable().optional(),
   url: httpUrl().nullable().optional(),
-  links: z.array(httpUrl()).max(MAX_EXTRA_LINKS).optional(),
+  links: z.array(linkSchema).max(MAX_EXTRA_LINKS).optional(),
   priority: z.boolean().optional(),
   imageUrl: z.union([httpUrl(), imageDataUrl(400)]).nullable().optional(),
   price: z.number().int().min(0).nullable().optional(),
   currency: z.string().trim().length(3).toUpperCase().nullable().optional(),
 });
 
-function priceRules<T extends { price?: number | null; currency?: string | null; url?: string | null; links?: string[] }>(
+function overBudget(group: Group) {
+  return badRequest('PRICE_OVER_BUDGET', `Цена не может быть выше бюджета группы: ${group.budget} ${group.currency}`, {
+    budget: group.budget,
+    currency: group.currency,
+  });
+}
+
+function priceRules<T extends { price?: number | null; currency?: string | null; url?: string | null; links?: WishLink[] }>(
   body: T,
   group: Group,
 ): T {
   const out = { ...body };
-  if (out.price != null) {
-    if (group.budget > 0 && out.price > group.budget) {
-      throw badRequest('PRICE_OVER_BUDGET', `Цена не может быть выше бюджета группы: ${group.budget} ${group.currency}`, {
-        budget: group.budget,
-        currency: group.currency,
-      });
-    }
-    out.currency = group.currency;
-  } else if (out.price === null) {
-    out.currency = null;
-  }
+  const tooHigh = (p: number | null | undefined) => p != null && group.budget > 0 && p > group.budget;
+  if (tooHigh(out.price) || out.links?.some((l) => tooHigh(l.price))) throw overBudget(group);
+  if (out.price != null) out.currency = group.currency;
+  else if (out.price === null) out.currency = null;
   if (out.links) {
-    const main = out.url ?? null;
-    out.links = [...new Set(out.links.map((l) => l.trim()))].filter((l) => l && l !== main);
+    const seen = new Set<string>(out.url ? [out.url.trim()] : []);
+    out.links = out.links
+      .map((l) => ({ url: l.url.trim(), price: l.price }))
+      .filter((l) => l.url && !seen.has(l.url) && (seen.add(l.url), true));
   }
   return out;
 }
