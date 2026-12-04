@@ -1,0 +1,275 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/cormorant';
+@import '@fontsource-variable/manrope';
+
+@theme {
+  --color-night: #0e1838;
+  --color-night-2: #1b2b5e;
+  --color-spruce: #0f5a43;
+  --color-lantern: #8e1b2c;
+  --color-lantern-dark: #6e1422;
+  --color-candle: #d9b26f;
+  --color-candle-light: #f0d9a8;
+  --color-frost: #f7f8fb;
+  --color-ink: #18213f;
+  --color-ice: #a9bbdf;
+
+  --color-pine: #0e1838;
+  --color-pine-light: #1f5c48;
+  --color-berry: #8e1b2c;
+  --color-berry-dark: #6e1422;
+  --color-gold: #d9b26f;
+  --color-snow: #f7f8fb;
+
+  --font-sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Cormorant Variable', Georgia, 'Times New Roman', serif;
+
+  --animate-twinkle: twinkle 2.4s ease-in-out infinite;
+  --animate-float: float 4s ease-in-out infinite;
+}
+
+html {
+  background: var(--color-night);
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 32% 8%, #fff8 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 58% 22%, #fffa 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 12%, #fff7 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 90% 30%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 45% 40%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 8% 55%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 60%, #fff4 50%, transparent 51%),
+    linear-gradient(180deg, var(--color-night) 0%, #14224b 45%, var(--color-night-2) 100%);
+  background-attachment: fixed;
+}
+
+h1,
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+h2 {
+  letter-spacing: -0.005em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-candle);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-[18px] bg-frost p-5 text-ink;
+    box-shadow:
+      0 0 0 1px #d9b26f33,
+      0 18px 40px -20px #02061a;
+  }
+
+  .tag {
+    @apply relative rounded-[20px] bg-frost p-6 pt-8 text-ink;
+    box-shadow:
+      0 0 0 1px #d9b26f66,
+      0 24px 60px -24px #000;
+  }
+  .tag::before {
+    content: '';
+    @apply pointer-events-none absolute inset-2 rounded-[14px];
+    border: 1px solid #d9b26f55;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 font-bold transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold tracking-[.01em] text-ink transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+    background: linear-gradient(180deg, #f0d9a8 0%, #d9b26f 60%, #c49a52 100%);
+    box-shadow:
+      0 1px 0 #fff3d6 inset,
+      0 0 0 1px #b88c45,
+      0 10px 24px -12px #d9b26f;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.05);
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white px-5 py-2.5 font-semibold text-ink transition hover:border-candle active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-candle/40 bg-white/[.04] px-5 py-2.5 font-semibold text-candle-light backdrop-blur transition hover:bg-white/[.08] active:scale-[.98];
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink outline-none transition placeholder:text-ink/35 focus:border-candle focus:ring-2 focus:ring-candle/25;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink/65;
+  }
+
+  .page-title {
+    @apply font-display text-[2.1rem] leading-[1.1] font-semibold text-white;
+  }
+  .page-sub {
+    @apply mt-1 text-ice;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor);
+  }
+  50% {
+    opacity: 0.45;
+    filter: drop-shadow(0 0 2px currentColor);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes santa-fly {
+  0% {
+    transform: translate(-260px, 30px) rotate(-6deg);
+  }
+  50% {
+    transform: translate(calc(50vw - 130px), -4px) rotate(-2deg);
+  }
+  100% {
+    transform: translate(calc(100vw + 40px), 18px) rotate(-8deg);
+  }
+}
+@keyframes santa-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+@keyframes reindeer-gallop {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: -7deg;
+  }
+}
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2) translateY(14px);
+  }
+}
+
+@keyframes gift-shake {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20% {
+    rotate: -6deg;
+  }
+  40% {
+    rotate: 5deg;
+  }
+  60% {
+    rotate: -4deg;
+  }
+  80% {
+    rotate: 3deg;
+  }
+}
+@keyframes lid-off {
+  to {
+    transform: translate(70px, -160px) rotate(38deg);
+    opacity: 0;
+  }
+}
+@keyframes box-sink {
+  to {
+    transform: translateY(40px) scale(0.85);
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes burst {
+  0% {
+    transform: scale(0.2) rotate(0deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.7) rotate(40deg);
+    opacity: 0.9;
+  }
+}
+
+.flip {
+  perspective: 1000px;
+}
+.flip-inner {
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+  transform-style: preserve-3d;
+  display: grid;
+}
+.flip-inner > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+.flip.is-flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

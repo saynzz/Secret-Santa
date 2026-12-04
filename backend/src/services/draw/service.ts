@@ -1,0 +1,71 @@
+import { and, eq } from 'drizzle-orm';
+import { assignments, db, exclusions, groups, memberships, users } from '../../db/index.js';
+import { ApiError, badRequest, conflict, notFound } from '../../lib/errors.js';
+import { publicUser } from '../../lib/serializers.js';
+import { notifyMany } from '../notify.js';
+import { emitToUsers } from '../realtime.js';
+import { draw, MIN_PARTICIPANTS, validatePairs } from './algorithm.js';
+
+function explain(code: string, blocked: { name: string }[], available: { name: string }[]): string {
+  if (code === 'TOO_FEW_PARTICIPANTS') {
+    return `Для жеребьёвки нужно минимум ${MIN_PARTICIPANTS} участника`;
+  }
+  const names = (xs: { name: string }[]) => xs.map((x) => x.name).join(', ');
+  if (blocked.length === 1 && available.length === 0) {
+    return `${blocked[0].name} не может никому дарить: исключён(а) со всеми участниками. Уберите часть исключений.`;
+  }
+  return (
+    `Жеребьёвка невозможна: ${names(blocked)} могут дарить только ${names(available)} — ` +
+    `получателей меньше, чем дарителей. Уберите часть исключений или пригласите ещё участников.`
+  );
+}
+
+export async function runDraw(groupId: string, opts: { dryRun?: boolean } = {}) {
+  const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
+  if (!group) throw notFound('Группа не найдена');
+  if (group.status !== 'OPEN') throw conflict('ALREADY_DRAWN', 'Жеребьёвка уже проведена');
+
+  const members = await db
+    .select({ user: users })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(eq(memberships.groupId, groupId));
+  const byId = new Map(members.map((m) => [m.user.id, m.user]));
+  const ids = [...byId.keys()];
+  const ex = (await db.select().from(exclusions).where(eq(exclusions.groupId, groupId))).map(
+    (e) => [e.userAId, e.userBId] as [string, string],
+  );
+
+  const result = draw(ids, ex);
+  if (!result.ok) {
+    const blocked = result.blockedGivers.map((id) => publicUser(byId.get(id)!));
+    const available = result.availableReceivers.map((id) => publicUser(byId.get(id)!));
+    throw badRequest(
+      result.code === 'TOO_FEW_PARTICIPANTS' ? 'DRAW_TOO_FEW' : 'DRAW_IMPOSSIBLE',
+      explain(result.code, blocked, available),
+      { blockedGivers: blocked, availableReceivers: available },
+    );
+  }
+
+  if (validatePairs(ids, ex, result.pairs).length) {
+    throw new ApiError(500, 'DRAW_INVALID', 'Внутренняя ошибка жеребьёвки');
+  }
+
+  if (opts.dryRun) return { ok: true as const, participants: ids.length };
+
+  await db.transaction(async (tx) => {
+    const upd = await tx
+      .update(groups)
+      .set({ status: 'DRAWN', lastDrawError: null })
+      .where(and(eq(groups.id, groupId), eq(groups.status, 'OPEN')))
+      .returning({ id: groups.id });
+    if (upd.length !== 1) throw conflict('ALREADY_DRAWN', 'Жеребьёвка уже проведена');
+    await tx
+      .insert(assignments)
+      .values([...result.pairs].map(([giverId, receiverId]) => ({ groupId, giverId, receiverId })));
+  });
+
+  emitToUsers(ids, 'group:updated', { groupId });
+  await notifyMany(ids, 'draw_done', groupId, { group: group.name });
+  return { ok: true as const, participants: ids.length };
+}
