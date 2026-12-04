@@ -1,4 +1,4 @@
-import { ShieldAlert, Truck, ArrowLeftRight, Check, ChevronRight, Gift, Hourglass, ListChecks, MessageCircle, PackageCheck, PartyPopper, Share2, Shuffle, VenetianMask, Wallet, X } from 'lucide-react';
+import { ArrowLeftRight, Building2, Check, ChevronRight, Gift, Hourglass, ListChecks, LockKeyhole, MapPin, MessageCircle, PackageCheck, PartyPopper, Plane, Share2, ShieldAlert, Shuffle, Truck, VenetianMask, Wallet, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/endpoints';
 import type { GroupDetail } from '../api/types';
+import { StageGarland } from '../components/StageGarland';
+import { InviteQrButton } from '../components/InviteQr';
 import { ThanksForm } from '../components/Thanks';
 import { Avatar, BackLink, Chip, ErrorText, GiftBox, Loading, StatusPill } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -44,58 +46,73 @@ export function GroupPage() {
           <Chip dark icon={<Wallet size={15} />}>{formatMoney(g.budget, g.currency)}</Chip>
           <Chip dark icon={<Shuffle size={15} />}>{formatDate(g.drawAt)}</Chip>
           <Chip dark icon={<Gift size={15} />}>{formatDate(g.exchangeAt)}</Chip>
+          <Chip dark icon={g.mode === 'OFFICE' ? <Building2 size={15} /> : <Plane size={15} />}>
+            {t(g.mode === 'OFFICE' ? 'mode.office' : 'mode.remote')}
+          </Chip>
+          {g.mode === 'OFFICE' && g.place && <Chip dark icon={<MapPin size={15} />}>{g.place}</Chip>}
         </div>
       </header>
 
+      <StageGarland g={g} />
+
       {isOrg && g.lastDrawError && (
-        <p className="rounded-xl border border-[#c75a6a]/50 bg-[#c75a6a]/10 px-4 py-3 text-sm text-white">
+        <p className="rounded-xl border border-[#ff6fae]/50 bg-[#ff6fae]/10 px-4 py-3 text-sm text-white">
           <b>{t('group.drawError')}.</b> {g.lastDrawError}
         </p>
       )}
 
-      {g.status === 'OPEN' ? <OpenStage g={g} onChange={refresh} /> : <DrawnStage g={g} />}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="space-y-5">
+          {g.status === 'OPEN' ? <OpenStage g={g} onChange={refresh} /> : <DrawnStage g={g} />}
+        </div>
 
-      <section className="card">
-        <h2 className="mb-4 text-base font-bold">
-          {t('group.members')} <span className="text-ink/40">{g.members.length}</span>
-        </h2>
-        <ul className="divide-y divide-ink/[.07]">
-          {g.members.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <Avatar user={m} size={40} />
-              <div className="mr-auto min-w-0">
-                <div className="truncate font-bold">
-                  {m.name}
-                  {m.id === user?.id && <span className="font-semibold text-ink/40">, {t('group.you')}</span>}
-                </div>
-                <div className="text-sm text-ink/50">
-                  {m.role === 'ORGANIZER' ? `${t('groups.organizer')}, ` : ''}
-                  {m.hasWishlist ? t('group.wishlistFilled') : t('group.wishlistEmpty')}
-                </div>
-              </div>
-              {m.hasWishlist && <ListChecks aria-hidden size={18} className="text-candle" />}
-              {isOrg && g.status === 'OPEN' && m.id !== user?.id && (
-                <button
-                  aria-label={t('group.removeMember', { name: m.name })}
-                  className="grid size-9 place-items-center rounded-full text-ink/30 transition hover:bg-lantern/10 hover:text-lantern"
-                  onClick={() => api.groups.removeMember(id, m.id).then(refresh)}
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+        <aside className="space-y-3 lg:sticky lg:top-6">
+          <section className="card">
+            <h2 className="mb-4 text-base font-bold">
+              {t('group.members')} <span className="text-ink/40">{g.members.length}</span>
+            </h2>
+            <ul className="divide-y divide-ink/[.07]">
+              {g.members.map((m) => (
+                <li key={m.id} className="flex items-center gap-3 py-2.5">
+                  <Avatar user={m} size={40} />
+                  <div className="mr-auto min-w-0">
+                    <div className="truncate font-bold">
+                      {m.name}
+                      {m.id === user?.id && <span className="font-semibold text-ink/40">, {t('group.you')}</span>}
+                    </div>
+                    <div className="text-sm text-ink/50">
+                      {m.hasWishlist === null
+                        ? m.role === 'ORGANIZER'
+                          ? t('groups.organizer')
+                          : t('group.member')
+                        : `${m.role === 'ORGANIZER' ? `${t('groups.organizer')}, ` : ''}${m.hasWishlist ? t('group.wishlistFilled') : t('group.wishlistEmpty')}`}
+                    </div>
+                  </div>
+                  {m.hasWishlist && <ListChecks aria-hidden size={18} className="text-candle" />}
+                  {isOrg && g.status === 'OPEN' && m.id !== user?.id && (
+                    <button
+                      aria-label={t('group.removeMember', { name: m.name })}
+                      className="grid size-9 place-items-center rounded-full text-ink/30 transition hover:bg-lantern/10 hover:text-lantern"
+                      onClick={() => api.groups.removeMember(id, m.id).then(refresh)}
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
 
-      {(isOrg || g.status === 'OPEN') && (
-        <button
-          className="w-full py-2 text-sm font-medium text-ice/60 transition hover:text-[#e8a0aa]"
-          onClick={() => confirm(isOrg ? t('group.deleteConfirm') : `${t('group.leave')}?`) && remove.mutate()}
-        >
-          {isOrg ? t('group.delete') : t('group.leave')}
-        </button>
-      )}
+          {(isOrg || g.status === 'OPEN') && (
+            <button
+              className="w-full py-2 text-sm font-medium text-ice/60 transition hover:text-[#ff9cc8]"
+              onClick={() => confirm(isOrg ? t('group.deleteConfirm') : `${t('group.leave')}?`) && remove.mutate()}
+            >
+              {isOrg ? t('group.delete') : t('group.leave')}
+            </button>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -126,12 +143,15 @@ function OpenStage({ g, onChange }: { g: GroupDetail; onChange: () => void }) {
         <div className="relative border-t-2 border-dashed border-ink/15 px-5 py-4">
           <span aria-hidden className="absolute -top-3 -left-3 size-6 rounded-full bg-night" />
           <span aria-hidden className="absolute -top-3 -right-3 size-6 rounded-full bg-night" />
-          <div className="flex items-center justify-between gap-3">
-            <code className="text-[1.6rem] font-bold tracking-[.22em] text-lantern tabular-nums">{g.inviteCode}</code>
-            <button className="btn-secondary" onClick={share}>
-              {copied ? <Check size={16} /> : <Share2 size={16} />}
-              {copied ? t('group.copied') : t('group.share')}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <code className="text-[1.6rem] font-bold tracking-[.22em] text-white tabular-nums">{g.inviteCode}</code>
+            <div className="flex flex-wrap gap-2">
+              <InviteQrButton link={link} code={g.inviteCode} groupName={g.name} />
+              <button className="btn-secondary" onClick={share}>
+                {copied ? <Check size={16} /> : <Share2 size={16} />}
+                {copied ? t('group.copied') : t('group.share')}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -146,7 +166,7 @@ function OpenStage({ g, onChange }: { g: GroupDetail; onChange: () => void }) {
         </div>
         <ChevronRight aria-hidden size={20} className="text-ice" />
       </Link>
-      <DeliveryTile groupId={g.id} />
+      {g.mode === 'REMOTE' && <DeliveryTile groupId={g.id} />}
 
       {g.members.length === 3 && (
         <p className="flex gap-3 rounded-xl border border-candle/40 bg-candle/[.08] px-4 py-3 text-sm text-candle-light">
@@ -286,7 +306,7 @@ function DrawnStage({ g }: { g: GroupDetail }) {
         </div>
         <div>
           <div className="font-display text-[1.6rem] leading-tight font-semibold">{t('group.recipient')}</div>
-          <div className="mt-1 text-sm text-ink/60">{t('group.recipientHint')}</div>
+          <div className="mt-1 text-sm text-ink/60">{t(g.mode === 'OFFICE' ? 'group.recipientHintOffice' : 'group.recipientHint')}</div>
         </div>
       </Link>
 
@@ -297,7 +317,7 @@ function DrawnStage({ g }: { g: GroupDetail }) {
 
       <section className="card space-y-4">
         <div className="flex items-center gap-4">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full border border-candle/50 text-[#a8823f]">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full border border-candle/50 text-[#5ccfff]">
             {myGift?.received ? <PartyPopper size={22} /> : myGift?.purchased ? <PackageCheck size={22} /> : <Hourglass size={22} />}
           </span>
           <div>
@@ -307,6 +327,23 @@ function DrawnStage({ g }: { g: GroupDetail }) {
             </p>
           </div>
         </div>
+        {myGift?.mode === 'OFFICE' &&
+          (myGift.pickupCode ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl bg-white/[.04] p-4 text-center">
+              <p className="text-sm text-ink/65">{t('office.yourGiftCode')}</p>
+              <span className="code-chip">{myGift.pickupCode}</span>
+              {myGift.place && (
+                <p className="flex items-center gap-1.5 text-sm text-ink/70">
+                  <MapPin size={15} aria-hidden className="text-candle" /> {myGift.place}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="flex gap-2 rounded-2xl bg-white/[.04] p-3 text-sm text-ink/65">
+              <LockKeyhole size={16} aria-hidden className="mt-0.5 shrink-0 text-candle" />
+              {t('office.codeLater')}
+            </p>
+          ))}
         {!myGift?.thanks && (
           <button
             className="btn-secondary w-full"
@@ -325,7 +362,7 @@ function DrawnStage({ g }: { g: GroupDetail }) {
         )}
       </section>
 
-      <DeliveryTile groupId={g.id} />
+      {g.mode === 'REMOTE' && <DeliveryTile groupId={g.id} />}
 
       {g.progress && <Progress p={g.progress} />}
 
@@ -352,7 +389,7 @@ function ChatTile({ to, icon, title, unread }: { to: string; icon: ReactNode; ti
       </span>
       <span className="leading-snug font-semibold">{title}</span>
       {!!unread && (
-        <span className="absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-full bg-candle px-1.5 text-xs font-bold text-ink">{unread}</span>
+        <span className="absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-full bg-candle px-1.5 text-xs font-bold text-night">{unread}</span>
       )}
     </Link>
   );
@@ -368,7 +405,7 @@ function Progress({ p }: { p: { total: number; purchased: number; received: numb
           <span
             key={i}
             className={`grid size-9 place-items-center rounded-full border ${
-              i < p.received ? 'border-candle bg-candle text-ink' : i < p.purchased ? 'border-candle text-[#a8823f]' : 'border-ink/15 text-ink/25'
+              i < p.received ? 'border-candle bg-candle text-night' : i < p.purchased ? 'border-candle text-[#5ccfff]' : 'border-ink/15 text-ink/25'
             }`}
           >
             <Gift size={16} />

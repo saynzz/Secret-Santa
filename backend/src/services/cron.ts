@@ -1,7 +1,8 @@
 import { and, eq, gt, isNull, lte } from 'drizzle-orm';
 import cron from 'node-cron';
 import { config } from '../config.js';
-import { db, groups, memberships } from '../db/index.js';
+import { assignments, db, groups, memberships } from '../db/index.js';
+import { emitToUsers } from './realtime.js';
 import { ApiError } from '../lib/errors.js';
 import { runDraw } from './draw/service.js';
 import { notify, notifyMany } from './notify.js';
@@ -55,6 +56,39 @@ export async function exchangeReminders() {
   }
 }
 
+export async function officePickupCodes() {
+  const now = new Date();
+  const due = await db
+    .select()
+    .from(groups)
+    .where(and(eq(groups.mode, 'OFFICE'), eq(groups.status, 'DRAWN'), isNull(groups.codesSentAt), lte(groups.exchangeAt, now)));
+  for (const g of due) {
+    const claimed = await db
+      .update(groups)
+      .set({ codesSentAt: now })
+      .where(and(eq(groups.id, g.id), isNull(groups.codesSentAt)))
+      .returning({ id: groups.id });
+    if (claimed.length !== 1) continue;
+    const list = await db
+      .select({ receiverId: assignments.receiverId, code: assignments.pickupCode })
+      .from(assignments)
+      .where(eq(assignments.groupId, g.id));
+    for (const a of list) {
+      if (!a.code) continue;
+      await notify(a.receiverId, g.place ? 'pickup_code_place' : 'pickup_code', g.id, {
+        group: g.name,
+        code: a.code,
+        place: g.place ?? '',
+      });
+    }
+    emitToUsers(
+      list.map((a) => a.receiverId),
+      'group:updated',
+      { groupId: g.id },
+    );
+  }
+}
+
 export function startCron(log: (m: string) => void) {
   let running = false;
   cron.schedule('* * * * *', async () => {
@@ -63,6 +97,7 @@ export function startCron(log: (m: string) => void) {
     try {
       await autoDraws();
       await exchangeReminders();
+      await officePickupCodes();
     } catch (e: any) {
       log(`cron error: ${e.message}`);
     } finally {

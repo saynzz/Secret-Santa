@@ -19,7 +19,10 @@ export type NotificationType =
   | 'shipment_sent'
   | 'shipment_delivered'
   | 'shipment_delivered_giver'
-  | 'shipment_cancelled';
+  | 'shipment_cancelled'
+  | 'shipment_accepted'
+  | 'pickup_code'
+  | 'pickup_code_place';
 
 function linkFor(type: NotificationType, groupId: string) {
   const base = `${config.FRONTEND_URL.split(',')[0]}/groups/${groupId}`;
@@ -27,7 +30,13 @@ function linkFor(type: NotificationType, groupId: string) {
   if (type === 'chat_from_recipient') return `${base}/chat/recipient`;
   if (type === 'draw_done' || type === 'exchange_soon' || type === 'thanks_received') return `${base}/recipient`;
   if (type === 'revealed') return `${base}/reveal`;
-  if (type === 'delivery_requested' || type === 'shipment_sent' || type === 'shipment_delivered' || type === 'shipment_cancelled')
+  if (
+    type === 'delivery_requested' ||
+    type === 'shipment_sent' ||
+    type === 'shipment_accepted' ||
+    type === 'shipment_delivered' ||
+    type === 'shipment_cancelled'
+  )
     return `${base}/delivery`;
   if (type === 'shipment_delivered_giver') return `${base}/recipient`;
   return base;

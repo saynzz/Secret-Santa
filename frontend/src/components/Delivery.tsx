@@ -3,7 +3,7 @@ import { Check, ClipboardCheck, Home, Lock, MapPin, PackageOpen, Send, Truck, X 
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/endpoints';
-import type { DeliveryAddress, ParcelSize, Shipment } from '../api/types';
+import type { DeliveryAddress, ParcelSize, ShipmentStatus } from '../api/types';
 import { celebrate } from '../lib/effects';
 import { ErrorText } from './ui';
 
@@ -14,21 +14,17 @@ const STEPS = [
   { status: 'DELIVERED', icon: Home },
 ] as const;
 
-export function ShipmentTracker({ shipment }: { shipment: Shipment }) {
+export function ShipmentTracker({ status, code, codeLabel }: { status: ShipmentStatus; code: string; codeLabel: string }) {
   const { t } = useTranslation();
-  if (shipment.status === 'CANCELLED') {
-    return (
-      <p className="rounded-xl bg-ink/[.05] px-4 py-3 text-sm text-ink/70">
-        {t('delivery.cancelled', { code: shipment.trackingCode })}
-      </p>
-    );
+  if (status === 'CANCELLED') {
+    return <p className="rounded-xl bg-white/[.05] px-4 py-3 text-sm text-ink/70">{t('delivery.cancelled', { code })}</p>;
   }
-  const current = STEPS.findIndex((s) => s.status === shipment.status);
+  const current = STEPS.findIndex((s) => s.status === status);
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between text-sm">
-        <span className="text-ink/55">{t('delivery.tracking')}</span>
-        <code className="font-bold tracking-wider tabular-nums">{shipment.trackingCode}</code>
+        <span className="text-ink/55">{codeLabel}</span>
+        <code className="font-bold tracking-wider tabular-nums">{code}</code>
       </div>
       <ol className="grid grid-cols-4 gap-1">
         {STEPS.map((s, i) => {
@@ -38,7 +34,7 @@ export function ShipmentTracker({ shipment }: { shipment: Shipment }) {
             <li key={s.status} className="flex flex-col items-center gap-1.5 text-center">
               <span
                 className={`grid size-10 place-items-center rounded-full border transition ${
-                  done ? 'border-candle bg-candle text-ink' : 'border-ink/15 text-ink/30'
+                  done ? 'border-candle bg-candle text-night' : 'border-white/15 text-ink/30'
                 } ${i === current && s.status !== 'DELIVERED' ? 'ring-4 ring-candle/25' : ''}`}
               >
                 <Icon size={18} />
@@ -122,7 +118,7 @@ export function MyDeliveryCard({ groupId }: { groupId: string }) {
       {data?.incoming && (
         <section className="tag space-y-4">
           <h2 className="font-display text-[1.6rem] leading-tight font-semibold">{t('delivery.incomingTitle')}</h2>
-          <ShipmentTracker shipment={data.incoming} />
+          <ShipmentTracker status={data.incoming.status} code={data.incoming.trackingCode} codeLabel={t('delivery.tracking')} />
           {data.incoming.status === 'DELIVERED' && <p className="text-sm text-ink/60">{t('delivery.deliveredHint')}</p>}
         </section>
       )}
@@ -155,8 +151,8 @@ export function MyDeliveryCard({ groupId }: { groupId: string }) {
           </form>
         ) : data?.profile ? (
           <div className="space-y-3">
-            <div className="flex gap-3 rounded-xl bg-white p-3.5 ring-1 ring-ink/[.06]">
-              <MapPin size={18} className="mt-0.5 shrink-0 text-[#a8823f]" aria-hidden />
+            <div className="flex gap-3 rounded-xl bg-white/[.05] p-3.5 ring-1 ring-white/10">
+              <MapPin size={18} className="mt-0.5 shrink-0 text-[#5ccfff]" aria-hidden />
               <div className="text-sm">
                 <div className="font-semibold">{data.profile.fullName}, {data.profile.phone}</div>
                 <div className="text-ink/70">{data.profile.city}, {data.profile.address}</div>
@@ -191,7 +187,7 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
   const qc = useQueryClient();
   const key = ['delivery', 'recipient', groupId];
   const { data } = useQuery({ queryKey: key, queryFn: () => api.delivery.recipient(groupId) });
-  const [from, setFrom] = useState<DeliveryAddress | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [parcel, setParcel] = useState<ParcelSize>('M');
   const [asked, setAsked] = useState(false);
   const refresh = () => {
@@ -201,9 +197,9 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
 
   const ask = useMutation({ mutationFn: () => api.delivery.ask(groupId), onSuccess: () => setAsked(true) });
   const ship = useMutation({
-    mutationFn: () => api.delivery.ship(groupId, { ...from!, comment: from!.comment || null }, parcel),
+    mutationFn: () => api.delivery.ship(groupId, parcel),
     onSuccess: () => {
-      setFrom(null);
+      setChoosing(false);
       celebrate('small');
       refresh();
     },
@@ -211,12 +207,13 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
   const cancel = useMutation({ mutationFn: () => api.delivery.cancel(groupId), onSuccess: refresh });
 
   if (!data) return null;
-  const active = data.shipment && data.shipment.status !== 'CANCELLED';
+  const sh = data.shipment;
+  const active = sh && sh.status !== 'CANCELLED';
 
   return (
     <section className="card space-y-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full border border-candle/50 text-[#a8823f]">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full border border-candle/50 text-[#5ccfff]">
           <Truck size={20} />
         </span>
         <div>
@@ -229,8 +226,22 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
 
       {active ? (
         <>
-          <ShipmentTracker shipment={data.shipment!} />
-          {data.shipment!.status === 'REQUESTED' && (
+          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white/[.04] p-4 text-center">
+            <p className="text-sm text-ink/65">{t('delivery.dropOffCode')}</p>
+            <span className="code-chip text-[1.7rem]">{sh.dropOffCode}</span>
+            {sh.status === 'REQUESTED' && (
+              <ol className="w-full space-y-2 text-left text-sm">
+                {(['pack', 'bring', 'say'] as const).map((step, i) => (
+                  <li key={step} className="flex gap-3 rounded-xl bg-white/[.04] p-3">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-candle/15 text-xs font-bold text-candle">{i + 1}</span>
+                    <span>{t(`delivery.dropSteps.${step}`, { carrier: sh.carrier, code: sh.dropOffCode })}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+          <ShipmentTracker status={sh.status} code={sh.dropOffCode} codeLabel={t('delivery.dropOffCodeShort')} />
+          {sh.status === 'REQUESTED' && (
             <button className="w-full text-sm font-semibold text-ink/50 hover:text-lantern" onClick={() => cancel.mutate()}>
               {t('delivery.cancel')}
             </button>
@@ -244,7 +255,7 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
           </button>
           <p className="text-xs text-ink/45">{t('delivery.askHint')}</p>
         </>
-      ) : from ? (
+      ) : choosing ? (
         <form
           className="space-y-3"
           onSubmit={(e: FormEvent) => {
@@ -252,9 +263,7 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
             ship.mutate();
           }}
         >
-          <PrivacyNote>{t('delivery.privacySanta')}</PrivacyNote>
-          <h3 className="text-sm font-bold">{t('delivery.fromTitle')}</h3>
-          <AddressFields value={from} onChange={setFrom} idPrefix="from" />
+          <PrivacyNote>{t('delivery.privacyBooking', { carrier: data.carrier })}</PrivacyNote>
           <div>
             <span className="label">{t('delivery.parcel')}</span>
             <div className="grid grid-cols-3 gap-2" role="radiogroup">
@@ -274,16 +283,16 @@ export function SendGiftCard({ groupId, receiverName }: { groupId: string; recei
           </div>
           <ErrorText error={ship.error} />
           <button className="btn-primary w-full" disabled={ship.isPending}>
-            <Truck size={16} /> {t('delivery.shipNow')}
+            <Truck size={16} /> {t('delivery.book')}
           </button>
-          <button type="button" className="w-full text-sm font-semibold text-ink/50" onClick={() => setFrom(null)}>
+          <button type="button" className="w-full text-sm font-semibold text-ink/50" onClick={() => setChoosing(false)}>
             {t('common.cancel')}
           </button>
         </form>
       ) : (
         <>
-          {data.shipment?.status === 'CANCELLED' && <ShipmentTracker shipment={data.shipment} />}
-          <button className="btn-primary w-full" onClick={() => setFrom(EMPTY)}>
+          {sh?.status === 'CANCELLED' && <ShipmentTracker status={sh.status} code={sh.dropOffCode} codeLabel={t('delivery.dropOffCodeShort')} />}
+          <button className="btn-primary w-full" onClick={() => setChoosing(true)}>
             <Truck size={16} /> {t('delivery.shipAnon')}
           </button>
         </>

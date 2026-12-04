@@ -13,17 +13,22 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RecipientPage } from './pages/RecipientPage';
 import { RevealPage } from './pages/RevealPage';
+import { WelcomePage } from './pages/WelcomePage';
 import { WishlistPage } from './pages/WishlistPage';
 
 function RequireAuth() {
   const { user, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <div className="p-8 text-center text-slate-500">…</div>;
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
+  if (!user) {
+    if (loc.pathname === '/') return <Navigate to="/welcome" replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
+  }
   return <Outlet />;
 }
 
 export const router = createBrowserRouter([
+  { path: '/welcome', element: <WelcomePage /> },
   { path: '/login', element: <AuthPage mode="login" /> },
   { path: '/register', element: <AuthPage mode="register" /> },
   { path: '/courier', element: <CourierPage /> },

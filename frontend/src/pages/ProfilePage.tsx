@@ -51,7 +51,7 @@ export function ProfilePage() {
           aria-label={t('profile.changePhoto')}
         >
           <Avatar user={user} size={72} />
-          <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full bg-candle text-ink ring-2 ring-night">
+          <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full bg-candle text-night ring-2 ring-night">
             <Camera size={14} />
           </span>
         </button>
@@ -152,7 +152,7 @@ export function ProfilePage() {
         {t('nav.logout')}
       </button>
       <button
-        className="w-full py-2 text-sm font-medium text-ice/60 transition hover:text-[#e8a0aa]"
+        className="w-full py-2 text-sm font-medium text-ice/60 transition hover:text-[#ff9cc8]"
         onClick={() => confirm(t('profile.deleteConfirm')) && del.mutate()}
       >
         {t('profile.deleteAccount')}

@@ -48,9 +48,24 @@ const T: Record<string, Record<Locale, string>> = {
     en: '📦 Your Secret Santa in “{group}” wants to ship your gift. Add a delivery address — Santa won’t see it.',
   },
   shipment_sent: {
-    ru: '🚚 Тайный Санта отправил тебе подарок в группе «{group}». Трек-номер: {code}',
-    kk: '🚚 «{group}» тобында Аяз Ата саған сыйлық жіберді. Трек-нөмір: {code}',
-    en: '🚚 Your Secret Santa in “{group}” shipped your gift. Tracking: {code}',
+    ru: '🚚 Тайный Санта оформил для тебя посылку в группе «{group}». Трек-номер: {code}',
+    kk: '🚚 «{group}» тобында Аяз Ата саған сәлемдеме рәсімдеді. Трек-нөмір: {code}',
+    en: '🚚 Your Secret Santa in “{group}” booked a parcel for you. Tracking: {code}',
+  },
+  shipment_accepted: {
+    ru: '📦 Посылка {code} принята службой доставки и едет к тебе.',
+    kk: '📦 {code} сәлемдемесін жеткізу қызметі қабылдады, ол саған келе жатыр.',
+    en: '📦 Parcel {code} was accepted by the carrier and is on its way to you.',
+  },
+  pickup_code: {
+    ru: '🎁 Время подарков в группе «{group}»! Твой подарок подписан кодом {code} — найди коробку с этим кодом.',
+    kk: '🎁 «{group}» тобында сыйлық уақыты! Сыйлығыңда {code} коды жазылған — осы коды бар қорапты тап.',
+    en: '🎁 Gift time in “{group}”! Your gift is labelled {code} — look for the box with this code.',
+  },
+  pickup_code_place: {
+    ru: '🎁 Время подарков в группе «{group}»! Твой подарок подписан кодом {code}. Он ждёт тебя здесь: {place}.',
+    kk: '🎁 «{group}» тобында сыйлық уақыты! Сыйлығыңда {code} коды жазылған. Ол сені мына жерде күтеді: {place}.',
+    en: '🎁 Gift time in “{group}”! Your gift is labelled {code}. It is waiting for you here: {place}.',
   },
   shipment_delivered: {
     ru: '🎁 Посылка {code} доставлена! Отметь получение и поблагодари Санту.',

@@ -40,6 +40,8 @@ const groupBase = z.object({
   currency: z.string().trim().length(3).toUpperCase().optional(),
   drawAt: z.coerce.date(),
   exchangeAt: z.coerce.date(),
+  mode: z.enum(['OFFICE', 'REMOTE']).optional(),
+  place: z.string().trim().max(160).nullable().optional(),
 });
 const DATES_MSG = 'Дата жеребьёвки должна быть не позже даты вручения';
 const createSchema = groupBase.refine((g) => g.drawAt <= g.exchangeAt, {
@@ -145,6 +147,7 @@ export async function groupRoutes(app: FastifyInstance) {
       chatUnread = { recipient: await unread(true), santa: await unread(false) };
     }
 
+    const hideWishlistFlags = group.mode === 'OFFICE' && group.status !== 'OPEN';
     const organizer = members.find((m) => m.user.id === group.organizerId)!.user;
     return {
       ...groupSummary(group, membership.role, members.length),
@@ -153,7 +156,7 @@ export async function groupRoutes(app: FastifyInstance) {
       members: members.map((m) => ({
         ...publicUser(m.user),
         role: m.membership.role,
-        hasWishlist: (itemsBy.get(m.membership.id) ?? 0) > 0 || Boolean(m.membership.dontGift),
+        hasWishlist: hideWishlistFlags ? null : (itemsBy.get(m.membership.id) ?? 0) > 0 || Boolean(m.membership.dontGift),
       })),
       progress,
       chatUnread,
@@ -168,6 +171,9 @@ export async function groupRoutes(app: FastifyInstance) {
     const body = parse(patchSchema, req.body);
     if (group.status !== 'OPEN' && body.drawAt) {
       throw conflict('ALREADY_DRAWN', 'Дату жеребьёвки нельзя менять после жеребьёвки');
+    }
+    if (group.status !== 'OPEN' && body.mode && body.mode !== group.mode) {
+      throw conflict('ALREADY_DRAWN', 'Формат обмена нельзя менять после жеребьёвки');
     }
     if (group.status === 'OPEN' && (body.drawAt ?? group.drawAt) > (body.exchangeAt ?? group.exchangeAt)) {
       throw badRequest('VALIDATION_ERROR', DATES_MSG, { drawAt: [DATES_MSG] });

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, KeyRound, LogOut, MapPin, Phone, User } from 'lucide-react';
+import { KeyRound, LogOut, MapPin, Phone, User } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/endpoints';
@@ -90,17 +90,18 @@ function CourierRow({ s, onMove, busy }: { s: CourierShipment; onMove: (st: Excl
     <article className="card space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <code className="font-bold tracking-wider">{s.trackingCode}</code>
+        {s.dropOffCode && (
+          <span className="rounded-full border border-sky/40 px-2.5 py-0.5 text-xs font-semibold text-sky">
+            {t('courier.dropOff')}: <span className="tabular-nums">{s.dropOffCode}</span>
+          </span>
+        )}
         <span className="rounded-full bg-ink/[.06] px-2.5 py-0.5 text-xs font-semibold">{t(`delivery.status.${s.status}`)}</span>
         <span className="text-xs text-ink/50">
           {t(`delivery.parcel${s.parcel}`)} · {formatDate(s.updatedAt)}
         </span>
       </div>
-      {s.from && s.to ? (
-        <div className="grid items-start gap-3 sm:grid-cols-[1fr_auto_1fr]">
-          <AddressBlock title={t('courier.from')} a={s.from} />
-          <ArrowRight className="hidden self-center text-candle sm:block" size={20} aria-hidden />
-          <AddressBlock title={t('courier.to')} a={s.to} />
-        </div>
+      {s.to ? (
+        <AddressBlock title={t('courier.to')} a={s.to} />
       ) : (
         <p className="text-sm text-ink/50">{t('courier.wiped')}</p>
       )}
@@ -120,8 +121,8 @@ function CourierRow({ s, onMove, busy }: { s: CourierShipment; onMove: (st: Excl
 
 function AddressBlock({ title, a }: { title: string; a: DeliveryAddress }) {
   return (
-    <div className="space-y-1 rounded-xl bg-white p-3 text-sm ring-1 ring-ink/[.06]">
-      <div className="text-xs font-semibold text-[#a8823f]">{title}</div>
+    <div className="space-y-1 rounded-xl bg-white/[.05] p-3 text-sm ring-1 ring-white/10">
+      <div className="text-xs font-semibold text-[#5ccfff]">{title}</div>
       <div className="flex items-center gap-1.5 font-semibold">
         <User size={14} aria-hidden /> {a.fullName}
       </div>

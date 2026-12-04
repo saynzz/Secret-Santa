@@ -16,6 +16,7 @@ const schema = z.object({
   STATIC_DIR: z.string().optional().default(''),
   DELIVERY_KEY: z.string().optional().default(''),
   COURIER_TOKEN: z.string().optional().default(''),
+  DELIVERY_PROVIDER: z.string().optional().default('demo'),
   AI_PROVIDER: z.enum(['anthropic', 'openai']).default('anthropic'),
   AI_API_KEY: z.string().optional().default(''),
   AI_MODEL: z.string().optional().default(''),

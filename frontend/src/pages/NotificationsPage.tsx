@@ -37,7 +37,7 @@ export function NotificationsPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="page-title">{t('notifications.title')}</h1>
         {!!data?.unread && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => readAll.mutate()}>{t('notifications.readAll')}</button>}
       </div>

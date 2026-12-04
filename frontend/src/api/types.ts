@@ -22,9 +22,13 @@ export interface AuthResponse {
   user: Me;
 }
 
+export type GroupMode = 'OFFICE' | 'REMOTE';
+
 export interface GroupSummary {
   id: string;
   name: string;
+  mode: GroupMode;
+  place: string | null;
   budget: number;
   currency: string;
   drawAt: string;
@@ -36,7 +40,7 @@ export interface GroupSummary {
 
 export interface GroupMember extends PublicUser {
   role: MemberRole;
-  hasWishlist: boolean;
+  hasWishlist: boolean | null;
 }
 
 export interface GroupDetail extends GroupSummary {
@@ -70,6 +74,8 @@ export interface WishlistItem {
   imageUrl: string | null;
   price: number | null;
   currency: string | null;
+  links: string[];
+  priority: boolean;
 }
 
 export interface LinkPreview {
@@ -91,6 +97,7 @@ export interface Wishlist {
   items: WishlistItem[];
   dontGift: string | null;
   sizes: string | null;
+  interests: string | null;
 }
 
 export interface Exclusion {
@@ -100,7 +107,10 @@ export interface Exclusion {
 }
 
 export interface RecipientInfo {
-  receiver: PublicUser;
+  mode: GroupMode;
+  receiver: PublicUser | null;
+  pickupCode: string | null;
+  place: string | null;
   wishlist: Wishlist;
   purchased: boolean;
   received: boolean;
@@ -123,6 +133,9 @@ export interface MyGift {
   purchased: boolean;
   received: boolean;
   thanks: Thanks | null;
+  mode: GroupMode;
+  pickupCode: string | null;
+  place: string | null;
 }
 
 export interface ChatMessage {
@@ -146,7 +159,10 @@ export type NotificationType =
   | 'shipment_sent'
   | 'shipment_delivered'
   | 'shipment_delivered_giver'
-  | 'shipment_cancelled';
+  | 'shipment_cancelled'
+  | 'shipment_accepted'
+  | 'pickup_code'
+  | 'pickup_code_place';
 
 export interface AppNotification {
   id: string;
@@ -192,6 +208,15 @@ export interface Shipment {
   updatedAt: string;
 }
 
+export interface OutgoingShipment {
+  dropOffCode: string;
+  carrier: string;
+  status: ShipmentStatus;
+  parcel: ParcelSize;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MyDelivery {
   profile: DeliveryAddress | null;
   incoming: Shipment | null;
@@ -200,10 +225,12 @@ export interface MyDelivery {
 export interface RecipientDelivery {
   available: boolean;
   city: string | null;
-  shipment: Shipment | null;
+  carrier: string;
+  shipment: OutgoingShipment | null;
 }
 
 export interface CourierShipment extends Shipment {
-  from: DeliveryAddress | null;
+  dropOffCode: string | null;
+  provider: string;
   to: DeliveryAddress | null;
 }

@@ -6,7 +6,8 @@
     "groups": "Groups",
     "notifications": "Notifications",
     "profile": "Profile",
-    "logout": "Log out"
+    "logout": "Log out",
+    "inbox": "Inbox"
   },
   "common": {
     "loading": "Loading…",
@@ -97,7 +98,9 @@
     "progressTitle": "How the gifts are going",
     "you": "you",
     "removeMember": "Remove {{name}} from the group",
-    "threeWarning": "With three people anonymity is mathematically impossible: knowing who you gift reveals your own Santa. Invite at least one more person."
+    "threeWarning": "With three people anonymity is mathematically impossible: knowing who you gift reveals your own Santa. Invite at least one more person.",
+    "member": "Member",
+    "recipientHintOffice": "Tap to open the gift and see your recipient’s code"
   },
   "join": {
     "title": "Group invitation",
@@ -123,7 +126,26 @@
     "linkLabel": "Product link",
     "linkHint": "Paste a Kaspi, Wildberries or Ozon link — name, photo and price fill in automatically",
     "linkFilled": "Filled in from {{site}} — check and add",
-    "price": "Price"
+    "price": "Price",
+    "greeting": "Dear Santa,",
+    "addLink": "Add another link",
+    "extraLink": "Link {{n}}",
+    "removeLink": "Remove link",
+    "linksLimit": "You can add up to {{n}} extra links",
+    "priority": "Really want",
+    "priorityHint": "Your Santa will see this wish first",
+    "budgetCap": "Group budget is {{budget}}. The price can’t be higher",
+    "budgetOf": "{{price}} of the {{budget}} budget",
+    "overBudget": "The price is over the group budget. Maximum is {{budget}}",
+    "otherCurrency": "The site lists {{price}} — enter it in {{currency}}",
+    "overBudgetTag": "Over budget",
+    "edit": "Edit",
+    "editTitle": "Edit wish",
+    "saveEdit": "Save changes",
+    "cancelEdit": "Cancel",
+    "interests": "What I’m into",
+    "interestsPlaceholder": "For example: hiking, coffee, board games, space books",
+    "interestsHint": "Helps your Santa guess right and makes AI ideas sharper"
   },
   "recipient": {
     "title": "You are gifting",
@@ -143,7 +165,9 @@
     "tapToOpen": "Inside is the name of the person you’re gifting",
     "openGift": "Open the gift",
     "markReceivedShort": "Got it",
-    "undoReceived": "Undo “received”"
+    "undoReceived": "Undo “received”",
+    "letterFrom": "A letter from {{name}}",
+    "interests": "Interests"
   },
   "chat": {
     "recipient": "Giftee",
@@ -170,10 +194,13 @@
     "revealed": "“{{group}}” revealed who gifted whom!",
     "thanks_received": "Your giftee in “{{group}}” sent you a thank-you",
     "delivery_requested": "Your Secret Santa in “{{group}}” wants to ship your gift. Add an address — Santa won’t see it.",
-    "shipment_sent": "Your Secret Santa in “{{group}}” shipped your gift. Tracking: {{code}}",
+    "shipment_sent": "Your Secret Santa in “{{group}}” booked a parcel for you. Tracking: {{code}}",
     "shipment_delivered": "Parcel {{code}} was delivered! Mark it received and thank your Santa.",
     "shipment_delivered_giver": "Your gift in “{{group}}” was delivered ({{code}})",
-    "shipment_cancelled": "Shipment {{code}} in “{{group}}” was cancelled"
+    "shipment_cancelled": "Shipment {{code}} in “{{group}}” was cancelled",
+    "shipment_accepted": "Parcel {{code}} was accepted by the carrier and is on its way",
+    "pickup_code": "Gift time in “{{group}}”! Your gift is labelled {{code}}",
+    "pickup_code_place": "Gift time in “{{group}}”! Your gift is labelled {{code}} and waits for you here: {{place}}"
   },
   "profile": {
     "title": "Profile",
@@ -244,19 +271,19 @@
     "tracking": "Tracking",
     "cancelled": "Shipment {{code}} was cancelled",
     "status": {
-      "REQUESTED": "Booked",
-      "PICKED_UP": "Picked up",
+      "REQUESTED": "Awaiting drop-off",
+      "PICKED_UP": "Accepted",
       "IN_TRANSIT": "In transit",
       "DELIVERED": "Delivered",
       "CANCELLED": "Cancelled"
     },
     "sendTitle": "Ship anonymously",
-    "receiverCity": "{{name}} — {{city}}. A courier picks up from you and delivers; the address stays hidden.",
+    "receiverCity": "{{name}} — {{city}}. The app books the parcel; the address stays hidden from you.",
     "noAddress": "{{name}} hasn’t added a delivery address yet.",
     "ask": "Ask for an address",
     "asked": "Asked — they’ll get a notice without your name",
     "askHint": "They’ll get a notice from “Secret Santa” — without your name.",
-    "shipAnon": "Ship by courier",
+    "shipAnon": "Send anonymously",
     "fromTitle": "Pick-up address",
     "parcel": "Parcel size",
     "parcelS": "Small",
@@ -267,11 +294,20 @@
     "tileTitle": "Gift delivery",
     "tileHint": "Add an address — Santa won’t see it",
     "tileSaved": "Address saved · {{city}}",
-    "tileIncoming": "A gift is on its way"
+    "tileIncoming": "A gift is on its way",
+    "book": "Book the shipment",
+    "dropOffCode": "Parcel drop-off code",
+    "dropOffCodeShort": "Drop-off code",
+    "privacyBooking": "The app books the parcel with “{{carrier}}” itself. Only the carrier sees the recipient’s address, phone and name — you only get a drop-off code.",
+    "dropSteps": {
+      "pack": "Pack the gift in a box.",
+      "bring": "Take it to any “{{carrier}}” drop-off point.",
+      "say": "Say the code {{code}} — the parcel goes to your recipient."
+    }
   },
   "courier": {
     "title": "Courier service",
-    "sub": "Demo console: the only place both addresses are visible",
+    "sub": "Demo carrier console: the only place the recipient’s address is visible",
     "token": "Courier token",
     "login": "Sign in",
     "empty": "No shipments yet",
@@ -279,8 +315,81 @@
     "to": "Deliver to",
     "wiped": "Addresses wiped after completion",
     "cancel": "Cancel",
-    "to_PICKED_UP": "Picked up",
+    "to_PICKED_UP": "Accept by code",
     "to_IN_TRANSIT": "In transit",
-    "to_DELIVERED": "Delivered"
+    "to_DELIVERED": "Delivered",
+    "dropOff": "Drop-off code"
+  },
+  "stages": {
+    "title": "Holiday stages",
+    "gather": "Gathering",
+    "draw": "Draw",
+    "prepare": "Preparing",
+    "exchange": "Gift day",
+    "reveal": "Reveal",
+    "untilDraw": "Draw in",
+    "untilExchange": "Gift day in",
+    "drawSoon": "The draw is about to start",
+    "exchangeToday": "Today is gift day!",
+    "revealed": "The celebration is over"
+  },
+  "units": {
+    "d": "d",
+    "h": "h",
+    "m": "m",
+    "s": "s"
+  },
+  "landing": {
+    "title": "Secret Santa",
+    "lead": "Gather friends, colleagues or family, run the draw and give gifts without revealing yourself until the big day.",
+    "start": "Start a gift exchange",
+    "haveAccount": "I already have an account",
+    "anonymity": "Nobody sees the pairs, not even the organizer",
+    "howTitle": "How it works",
+    "steps": {
+      "gather": {
+        "title": "Gather your group",
+        "text": "Set a budget and dates, then send friends the invite link."
+      },
+      "draw": {
+        "title": "Run the draw",
+        "text": "Everyone sees only their own recipient and their wishlist."
+      },
+      "chat": {
+        "title": "Ask anonymously",
+        "text": "Message your recipient — they won’t know it’s you."
+      },
+      "reveal": {
+        "title": "Give and reveal",
+        "text": "On the big day, find out who your Santa was."
+      }
+    }
+  },
+  "mode": {
+    "title": "Exchange format",
+    "office": "At the office",
+    "remote": "Different cities",
+    "officeHint": "Everyone brings gifts to one place. Santa sees a code instead of the recipient’s name and labels the box with it.",
+    "remoteHint": "Gifts travel by courier. The app books the parcel itself — Santa never sees the recipient’s address or phone.",
+    "place": "Where to bring gifts",
+    "placePlaceholder": "e.g. the 3rd floor reception",
+    "placeHint": "Recipients see this place together with their box code when the timer ends."
+  },
+  "office": {
+    "yourCode": "Your recipient’s code",
+    "codeExplain": "That’s all you know about your recipient: the name is hidden, but the wishlist below is theirs. Nobody else sees this code.",
+    "stepWrite": "Label the box with {{code}} instead of a name.",
+    "stepBring": "Bring the gift to the place your group agreed on.",
+    "stepBringPlace": "Bring the gift here: {{place}}.",
+    "until": "by {{date}}",
+    "yourGiftCode": "Your gift is labelled",
+    "codeLater": "Your box code arrives when the countdown to the exchange ends.",
+    "chatTitle": "Recipient {{code}}"
+  },
+  "qr": {
+    "button": "QR code",
+    "hint": "Point a phone camera here to join the group",
+    "download": "Download to print",
+    "alt": "Invite QR code {{code}}"
   }
 }

@@ -44,17 +44,17 @@ export function RevealPage() {
         {data?.map((p, i) => (
           <li key={p.giver.id} className={`flip ${i < shown ? 'is-flipped' : ''}`}>
             <div className="flip-inner">
-              <div className="relative flex h-[88px] items-center justify-center rounded-[18px] border border-candle/50 bg-[repeating-linear-gradient(45deg,#16244e_0_10px,#1a2a5a_10px_11px),repeating-linear-gradient(-45deg,transparent_0_10px,#d9b26f1f_10px_11px)]">
+              <div className="relative flex h-[88px] items-center justify-center rounded-[18px] border border-candle/50 bg-[repeating-linear-gradient(45deg,#16244e_0_10px,#1a2a5a_10px_11px),repeating-linear-gradient(-45deg,transparent_0_10px,#5ccfff1f_10px_11px)]">
                 <span aria-hidden className="absolute inset-1.5 rounded-[13px] border border-candle/25" />
                 <NorthStar size={30} />
               </div>
-              <div className="flip-back flex min-h-[88px] items-center gap-3 rounded-[18px] bg-frost px-4 py-3 shadow-[0_0_0_1px_#d9b26f55,0_18px_40px_-18px_#02061a]">
+              <div className="flip-back flex min-h-[88px] items-center gap-3 rounded-[18px] bg-frost px-4 py-3 shadow-[0_0_0_1px_#5ccfff55,0_18px_40px_-18px_#02061a]">
                 <Person user={p.giver} />
                 <svg aria-hidden width="36" height="16" viewBox="0 0 36 16" className="shrink-0">
-                  <path d="M2 8 H30 M24 2 L32 8 L24 14" stroke="#b88c45" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M2 8 H30 M24 2 L32 8 L24 14" stroke="#3aa8d8" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <Person user={p.receiver} />
-                <span className="ml-auto text-[#a8823f]" title={p.received ? t('recipient.received') : p.purchased ? t('recipient.purchased') : ''}>
+                <span className="ml-auto text-[#5ccfff]" title={p.received ? t('recipient.received') : p.purchased ? t('recipient.purchased') : ''}>
                   {p.received ? <PartyPopper size={20} /> : p.purchased ? <PackageCheck size={20} /> : <Hourglass size={20} />}
                 </span>
               </div>

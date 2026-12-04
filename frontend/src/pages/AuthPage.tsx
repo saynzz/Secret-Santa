@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/endpoints';
 import type { Locale } from '../api/types';
-import { Garland } from '../components/festive/Garland';
-import { SantaSleigh } from '../components/festive/SantaSleigh';
-import { Moon, Mountains } from '../components/festive/Sky';
+import { Aurora } from '../components/festive/Aurora';
 import { Snowfall } from '../components/festive/Snowfall';
+import { WinterScene } from '../components/festive/WinterScene';
 import { LogoStar } from '../components/Layout';
 import { ErrorText } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -48,9 +47,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
       <Snowfall />
-      <Garland className="absolute inset-x-0 top-0 z-[6]" />
-      <Moon size={150} className="absolute top-16 right-[-24px]" />
-      <SantaSleigh top={108} scale={0.62} firstDelay={900} every={30000} />
+      <Aurora />
 
       <div className="absolute top-14 left-4 z-10 flex gap-1 rounded-full border border-white/15 bg-night/60 p-1 backdrop-blur">
         {LANGS.map((l) => (
@@ -58,7 +55,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             key={l.code}
             onClick={() => i18n.changeLanguage(l.code)}
             className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-              i18n.language === l.code ? 'bg-candle text-ink' : 'text-white/75 hover:text-white'
+              i18n.language === l.code ? 'bg-candle text-night' : 'text-white/75 hover:text-white'
             }`}
           >
             {l.label}
@@ -66,12 +63,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         ))}
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-sm px-5 pt-52">
+      <div className="relative z-10 mx-auto w-full max-w-sm px-5 pt-52 pb-8">
         <div className="mb-8 text-center">
           <div className="mb-4 flex justify-center">
             <LogoStar size={44} />
           </div>
-          <h1 className="font-display text-[3.4rem] leading-none font-semibold text-white [text-shadow:0_0_40px_#f0d9a840]">
+          <h1 className="font-display text-[3.4rem] leading-none font-semibold text-white [text-shadow:0_0_40px_#b4fff040]">
             {t('app.title')}
           </h1>
           <p className="mx-auto mt-3 max-w-[30ch] text-ice">{t('auth.tagline')}</p>
@@ -103,8 +100,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </form>
       </div>
 
-      <Mountains className="relative z-[1] mt-auto h-24 pt-10" />
-      <div className="h-6 bg-[#16244e]" />
+      <WinterScene className="mt-auto" />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { assignments, db, exclusions, groups, memberships, users } from '../../db/index.js';
 import { ApiError, badRequest, conflict, notFound } from '../../lib/errors.js';
@@ -18,6 +19,19 @@ function explain(code: string, blocked: { name: string }[], available: { name: s
     `Жеребьёвка невозможна: ${names(blocked)} могут дарить только ${names(available)} — ` +
     `получателей меньше, чем дарителей. Уберите часть исключений или пригласите ещё участников.`
   );
+}
+
+const CODE_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+const CODE_DIGITS = '23456789';
+
+export function pickupCodes(n: number): string[] {
+  const out = new Set<string>();
+  while (out.size < n) {
+    const l = () => CODE_LETTERS[randomInt(CODE_LETTERS.length)];
+    const d = () => CODE_DIGITS[randomInt(CODE_DIGITS.length)];
+    out.add(`${l()}${l()}-${d()}${d()}`);
+  }
+  return [...out];
 }
 
 export async function runDraw(groupId: string, opts: { dryRun?: boolean } = {}) {
@@ -60,9 +74,11 @@ export async function runDraw(groupId: string, opts: { dryRun?: boolean } = {}) 
       .where(and(eq(groups.id, groupId), eq(groups.status, 'OPEN')))
       .returning({ id: groups.id });
     if (upd.length !== 1) throw conflict('ALREADY_DRAWN', 'Жеребьёвка уже проведена');
+    const pairs = [...result.pairs];
+    const codes = group.mode === 'OFFICE' ? pickupCodes(pairs.length) : [];
     await tx
       .insert(assignments)
-      .values([...result.pairs].map(([giverId, receiverId]) => ({ groupId, giverId, receiverId })));
+      .values(pairs.map(([giverId, receiverId], i) => ({ groupId, giverId, receiverId, pickupCode: codes[i] ?? null })));
   });
 
   emitToUsers(ids, 'group:updated', { groupId });

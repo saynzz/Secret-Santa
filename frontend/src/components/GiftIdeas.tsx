@@ -21,7 +21,7 @@ export function GiftIdeas({ groupId, currency }: { groupId: string; currency: st
   return (
     <section className="card space-y-3">
       <div>
-        <h2 className="flex items-center gap-2 font-bold"><Sparkles size={18} className="text-[#a8823f]" /> {t('ideas.title')}</h2>
+        <h2 className="flex items-center gap-2 font-bold"><Sparkles size={18} className="text-[#5ccfff]" /> {t('ideas.title')}</h2>
         <p className="text-sm text-ink/55">{t('ideas.subtitle')}</p>
       </div>
       <textarea
@@ -44,7 +44,7 @@ export function GiftIdeas({ groupId, currency }: { groupId: string; currency: st
       {m.data?.source === 'fallback' && <p className="text-xs text-ink/45">{t('ideas.fallbackNote')}</p>}
       <div className="space-y-2">
         {m.data?.ideas.map((idea, i) => (
-          <div key={i} className="rounded-2xl bg-white p-3.5 ring-1 ring-ink/[.06]" style={{ animation: `pop-in .4s ease-out ${i * 0.08}s both` }}>
+          <div key={i} className="rounded-2xl bg-white/[.05] p-3.5 ring-1 ring-white/10" style={{ animation: `pop-in .4s ease-out ${i * 0.08}s both` }}>
             <div className="flex items-start justify-between gap-2">
               <div className="font-semibold">{idea.title}</div>
               {idea.approxPrice != null && (

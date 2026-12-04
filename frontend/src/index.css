@@ -1,28 +1,34 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/cormorant';
 @import '@fontsource-variable/manrope';
+@import '@fontsource/montserrat-alternates/cyrillic-600.css';
+@import '@fontsource/montserrat-alternates/latin-600.css';
+@import '@fontsource/montserrat-alternates/cyrillic-700.css';
+@import '@fontsource/montserrat-alternates/latin-700.css';
 
 @theme {
-  --color-night: #0e1838;
-  --color-night-2: #1b2b5e;
-  --color-spruce: #0f5a43;
-  --color-lantern: #8e1b2c;
-  --color-lantern-dark: #6e1422;
-  --color-candle: #d9b26f;
-  --color-candle-light: #f0d9a8;
-  --color-frost: #f7f8fb;
-  --color-ink: #18213f;
-  --color-ice: #a9bbdf;
+  --color-night: #050a1c;
+  --color-night-2: #0c1538;
+  --color-spruce: #43e39b;
+  --color-lantern: #ff6fae;
+  --color-lantern-dark: #e4508f;
+  --color-candle: #46e6c0;
+  --color-candle-light: #b4fff0;
+  --color-frost: #101b44;
+  --color-ink: #eaf3ff;
+  --color-ice: #a3b6e0;
+  --color-aurora: #46e6c0;
+  --color-sky: #5ccfff;
+  --color-violet: #9d7dff;
 
-  --color-pine: #0e1838;
-  --color-pine-light: #1f5c48;
-  --color-berry: #8e1b2c;
-  --color-berry-dark: #6e1422;
-  --color-gold: #d9b26f;
-  --color-snow: #f7f8fb;
+  --color-pine: #050a1c;
+  --color-pine-light: #13234f;
+  --color-berry: #ff6fae;
+  --color-berry-dark: #e4508f;
+  --color-gold: #46e6c0;
+  --color-snow: #101b44;
 
   --font-sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Cormorant Variable', Georgia, 'Times New Roman', serif;
+  --font-display: 'Montserrat Alternates', 'Manrope Variable', system-ui, sans-serif;
 
   --animate-twinkle: twinkle 2.4s ease-in-out infinite;
   --animate-float: float 4s ease-in-out infinite;
@@ -30,6 +36,7 @@
 
 html {
   background: var(--color-night);
+  color-scheme: dark;
 }
 
 body {
@@ -46,78 +53,189 @@ body {
     radial-gradient(1px 1px at 45% 40%, #fff5 50%, transparent 51%),
     radial-gradient(1px 1px at 8% 55%, #fff5 50%, transparent 51%),
     radial-gradient(1px 1px at 70% 60%, #fff4 50%, transparent 51%),
-    linear-gradient(180deg, var(--color-night) 0%, #14224b 45%, var(--color-night-2) 100%);
+    linear-gradient(180deg, #050a1c 0%, #071131 40%, #0b1740 100%);
   background-attachment: fixed;
+}
+
+::selection {
+  background: #46e6c055;
+  color: #fff;
 }
 
 h1,
 .font-display {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 h2 {
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-candle);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-sky);
+  outline-offset: 3px;
+}
+
+@utility glass {
+    background: linear-gradient(180deg, rgb(28 42 96 / 0.62), rgb(13 21 56 / 0.72));
+    border: 1px solid rgb(170 210 255 / 0.14);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.08) inset,
+      0 24px 48px -28px #000;
 }
 
 @layer components {
   .card {
-    @apply rounded-[18px] bg-frost p-5 text-ink;
-    box-shadow:
-      0 0 0 1px #d9b26f33,
-      0 18px 40px -20px #02061a;
+    @apply glass rounded-[22px] p-5 text-ink;
   }
 
   .tag {
-    @apply relative rounded-[20px] bg-frost p-6 pt-8 text-ink;
-    box-shadow:
-      0 0 0 1px #d9b26f66,
-      0 24px 60px -24px #000;
+    @apply glass relative overflow-hidden rounded-[24px] p-6 pt-7 text-ink;
   }
   .tag::before {
     content: '';
-    @apply pointer-events-none absolute inset-2 rounded-[14px];
-    border: 1px solid #d9b26f55;
+    @apply pointer-events-none absolute inset-x-0 top-0 h-[2px];
+    background: linear-gradient(90deg, transparent, #46e6c0 20%, #5ccfff 50%, #9d7dff 80%, transparent);
+    opacity: 0.85;
   }
 
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 font-bold transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold tracking-[.01em] text-ink transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
-    background: linear-gradient(180deg, #f0d9a8 0%, #d9b26f 60%, #c49a52 100%);
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 py-2.5 font-bold text-[#04112a] transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+    background: linear-gradient(100deg, #46e6c0 0%, #5ccfff 55%, #9d7dff 100%);
     box-shadow:
-      0 1px 0 #fff3d6 inset,
-      0 0 0 1px #b88c45,
-      0 10px 24px -12px #d9b26f;
+      0 1px 0 rgb(255 255 255 / 0.45) inset,
+      0 12px 30px -12px #46e6c0aa,
+      0 8px 30px -14px #9d7dffaa;
   }
   .btn-primary:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.07) saturate(1.1);
   }
   .btn-secondary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white px-5 py-2.5 font-semibold text-ink transition hover:border-candle active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[.06] px-5 py-2.5 font-semibold text-ink transition hover:border-sky/60 hover:bg-white/[.1] active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-ghost {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-candle/40 bg-white/[.04] px-5 py-2.5 font-semibold text-candle-light backdrop-blur transition hover:bg-white/[.08] active:scale-[.98];
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-sky/35 bg-white/[.03] px-5 py-2.5 font-semibold text-candle-light backdrop-blur transition hover:bg-white/[.08] active:scale-[.98];
+  }
+
+  .gift-card {
+    @apply glass relative block overflow-hidden rounded-[24px] p-5 pl-7 text-ink transition;
+  }
+  .gift-card:hover {
+    transform: translateY(-2px);
+    border-color: rgb(92 207 255 / 0.45);
+  }
+  .gift-card::before {
+    content: '';
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #46e6c0, #5ccfff 50%, #9d7dff);
+    box-shadow: 0 0 18px #46e6c0;
+  }
+
+  .letter {
+    @apply glass relative rounded-[20px] p-6 pt-7 text-ink sm:p-8;
+    background-image:
+      repeating-linear-gradient(180deg, transparent 0 31px, rgb(92 207 255 / 0.09) 31px 32px),
+      linear-gradient(180deg, rgb(28 42 96 / 0.62), rgb(13 21 56 / 0.72));
+    background-position: 0 18px, 0 0;
+  }
+  .letter-greeting {
+    @apply font-display text-[1.7rem] leading-none font-semibold italic;
+    color: var(--color-candle-light);
+  }
+
+  .postcard {
+    @apply glass;
+  }
+
+  .code-chip {
+    @apply inline-flex items-center rounded-2xl border border-sky/40 bg-[#06102b]/80 px-4 py-2 font-sans text-[2rem] leading-none font-extrabold tracking-[.14em] text-white tabular-nums;
+    text-shadow: 0 0 18px #5ccfff99;
+    box-shadow: 0 0 0 4px rgb(92 207 255 / 0.08), 0 0 40px -10px #5ccfff;
   }
 
   .input {
-    @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink outline-none transition placeholder:text-ink/35 focus:border-candle focus:ring-2 focus:ring-candle/25;
+    @apply w-full rounded-2xl border border-white/15 bg-white/[.06] px-4 py-3 text-ink outline-none transition placeholder:text-ink/35 focus:border-sky focus:ring-2 focus:ring-sky/25;
+  }
+  .input option {
+    background: #0c1538;
+    color: #eaf3ff;
   }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-ink/65;
+    @apply mb-1.5 block text-sm font-semibold text-ink/70;
   }
 
   .page-title {
-    @apply font-display text-[2.1rem] leading-[1.1] font-semibold text-white;
+    @apply font-display text-[2rem] leading-[1.1] font-bold text-white;
   }
   .page-sub {
-    @apply mt-1 text-ice;
+    @apply mt-1 text-ink/85;
+    text-shadow: 0 1px 12px rgb(5 10 28 / 0.9);
+  }
+
+  .nav-pill {
+    @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-ice transition hover:text-white;
+  }
+  .nav-pill.active {
+    @apply bg-white/[.08] text-white;
+  }
+}
+
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(-6%, 0, 0) skewX(-12deg) scaleY(1);
+  }
+  50% {
+    transform: translate3d(6%, 2%, 0) skewX(10deg) scaleY(1.15);
+  }
+}
+@keyframes aurora-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(14px, -46px) scale(2.2);
+  }
+}
+@keyframes window-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.7;
   }
 }
 

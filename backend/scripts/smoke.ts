@@ -71,6 +71,32 @@ const item = await call('POST', `/groups/${gid}/wishlist/items`, c.token, {
   url: 'https://example.com/book',
 });
 check(item.status === 201, 'позиция вишлиста добавлена');
+{
+  const g = (await call('GET', `/groups/${gid}`, c.token)).body;
+  const over = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'Дорогое', price: g.budget + 1 });
+  check(over.status === 400 && over.body.error.code === 'PRICE_OVER_BUDGET', 'цену выше бюджета группы указать нельзя');
+  const ok = await call('POST', `/groups/${gid}/wishlist/items`, c.token, {
+    title: 'Плед',
+    price: g.budget,
+    currency: 'USD',
+    priority: true,
+    url: 'https://kaspi.kz/shop/p/pled',
+    links: ['https://ozon.kz/pled', 'https://wildberries.kz/pled', 'https://ozon.kz/pled', 'https://kaspi.kz/shop/p/pled'],
+  });
+  check(ok.status === 201 && ok.body.currency === g.currency, 'цена в пределах бюджета принята, валюта — как у группы');
+  check(JSON.stringify(ok.body.links) === JSON.stringify(['https://ozon.kz/pled', 'https://wildberries.kz/pled']), 'дополнительные ссылки сохранены без дублей');
+  const tooMany = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'X', links: Array.from({ length: 5 }, (_, i) => `https://a.kz/${i}`) });
+  check(tooMany.status === 400, 'больше 4 дополнительных ссылок нельзя');
+  const xss = await call('POST', `/groups/${gid}/wishlist/items`, c.token, { title: 'X', links: ['javascript:alert(1)'] });
+  check(xss.status === 400, 'ссылка javascript: в дополнительных ссылках отклонена');
+  const patchOver = await call('PATCH', `/groups/${gid}/wishlist/items/${ok.body.id}`, c.token, { price: g.budget + 100 });
+  check(patchOver.status === 400, 'при редактировании цену выше бюджета тоже нельзя');
+  const edited = await call('PATCH', `/groups/${gid}/wishlist/items/${ok.body.id}`, c.token, { title: 'Тёплый плед', links: [] });
+  check(edited.status === 200 && edited.body.title === 'Тёплый плед' && edited.body.links.length === 0, 'позицию можно отредактировать');
+  const meta = await call('PUT', `/groups/${gid}/wishlist`, c.token, { interests: 'горы, кофе, настолки' });
+  check(meta.body.interests === 'горы, кофе, настолки', 'увлечения сохранены');
+  check(meta.body.items[0].priority === true && meta.body.items[0].title === 'Тёплый плед', '«очень хочу» поднимается в начало списка');
+}
 
 console.log('4. Исключения и жеребьёвка');
 const ex1 = await call('POST', `/groups/${gid}/exclusions`, org.token, { userAId: org.id, userBId: b.id });
@@ -109,7 +135,7 @@ check((await call('GET', `/groups/${gid}/exclusions`, b.token)).status === 403, 
 
 const santaOfC = all.find((u) => recipientOf.get(u.id) === c.id)!;
 const rec = await call('GET', `/groups/${gid}/recipient`, santaOfC.token);
-check(rec.body.wishlist.items.length === 1 && rec.body.wishlist.dontGift === 'Носки', 'даритель видит вишлист получателя');
+check(rec.body.wishlist.items.length === 2 && rec.body.wishlist.items[0].priority === true && rec.body.wishlist.interests === 'горы, кофе, настолки' && rec.body.wishlist.dontGift === 'Носки', 'даритель видит вишлист получателя');
 
 console.log('5б. ИИ-подсказка подарка');
 const ideas = await call('POST', `/groups/${gid}/recipient/gift-ideas`, santaOfC.token, { hint: 'любит кофе' });
@@ -181,8 +207,6 @@ console.log('7г. Анонимная доставка');
 {
   const ADDR = 'ул. Тестовая 7, кв. 42';
   const PHONE = '+7 701 555 44 33';
-  const FROM = 'пр. Санты 1, офис 9';
-  const FROM_PHONE = '+7 702 111 22 33';
   const santaC = santaOfC;
   let r = await call('GET', `/groups/${gid}/delivery/recipient`, santaC.token);
   check(r.status === 200 && r.body.available === false, 'Санта видит, что адреса пока нет');
@@ -197,18 +221,17 @@ console.log('7г. Анонимная доставка');
   check(r.body.available === true && r.body.city === 'Алматы', 'Санта видит только город');
   check(!r.raw.includes(ADDR) && !r.raw.includes(PHONE) && !r.raw.includes('Chingiz C'), 'адреса, телефона и ФИО получателя Санта не видит');
 
-  const ship = await call('POST', `/groups/${gid}/delivery/recipient/ship`, santaC.token, {
-    from: { fullName: 'Санта Тестов', phone: FROM_PHONE, city: 'Астана', address: FROM },
-    parcel: 'M',
-  });
-  check(ship.status === 201 && /^SANTA-/.test(ship.body.trackingCode), `Санта отправил подарок, трек ${ship.body.trackingCode}`);
-  check(!ship.raw.includes(ADDR) && !ship.raw.includes(PHONE), 'в ответе Санте нет адреса получателя');
+  const ship = await call('POST', `/groups/${gid}/delivery/recipient/ship`, santaC.token, { parcel: 'M' });
+  check(ship.status === 201 && /^\d{4}-\d{4}$/.test(ship.body.dropOffCode), `приложение оформило отправление, код сдачи ${ship.body.dropOffCode}`);
+  check(!ship.raw.includes(ADDR) && !ship.raw.includes(PHONE) && !ship.raw.includes('Chingiz C'), 'в ответе Санте нет адреса, телефона и имени получателя');
+  check(ship.body.trackingCode === undefined, 'Санта не получает трек-номер получателя');
 
   const inc = await call('GET', `/groups/${gid}/delivery/me`, c.token);
-  check(inc.body.incoming?.trackingCode === ship.body.trackingCode, 'получатель видит трек-номер входящей посылки');
+  const tracking: string = inc.body.incoming?.trackingCode;
+  check(/^SANTA-/.test(tracking ?? ''), `получатель видит трек-номер ${tracking}`);
   check(
-    [FROM, FROM_PHONE, 'Санта Тестов', 'Астана', santaC.id, santaC.name].every((x) => !inc.raw.includes(x)),
-    'получатель не видит ни адреса, ни города, ни имени Санты',
+    [ship.body.dropOffCode, santaC.id, santaC.name].every((x) => !inc.raw.includes(x)),
+    'получатель не видит ни кода сдачи, ни имени Санты',
   );
   const sentN = await call('GET', '/notifications', c.token);
   check(sentN.body.items.some((n: any) => n.type === 'shipment_sent') && !sentN.raw.includes(santaC.name), 'уведомление об отправке без имени Санты');
@@ -226,13 +249,65 @@ console.log('7г. Анонимная доставка');
       }).then(async (res) => ({ status: res.status, body: await res.json() }));
     check((await fetch(API + '/courier/shipments', { headers: { 'x-courier-token': 'wrong' } })).status === 401, 'с чужим токеном консоль курьера закрыта');
     const list = await courier('GET', '/courier/shipments');
-    const mine = list.body.find((x: any) => x.trackingCode === ship.body.trackingCode);
-    check(mine?.to?.address === ADDR && mine?.from?.address === FROM, 'курьер — единственный, кто видит оба адреса');
-    for (const st of ['PICKED_UP', 'IN_TRANSIT', 'DELIVERED']) await courier('POST', `/courier/shipments/${ship.body.trackingCode}/status`, { status: st });
-    const after = (await courier('GET', '/courier/shipments')).body.find((x: any) => x.trackingCode === ship.body.trackingCode);
-    check(after.status === 'DELIVERED' && after.from === null && after.to === null, 'после доставки адреса в отправлении стёрты');
+    const mine = list.body.find((x: any) => x.dropOffCode === ship.body.dropOffCode);
+    check(mine?.to?.address === ADDR && mine?.trackingCode === tracking, 'адрес видит только служба доставки');
+    check((await courier('POST', `/courier/shipments/${ship.body.dropOffCode}/status`, { status: 'PICKED_UP' })).status === 200, 'пункт приёма принял посылку по коду сдачи');
+    check((await call('GET', '/notifications', c.token)).body.items.some((n: any) => n.type === 'shipment_accepted'), 'получателю пришло «посылка принята»');
+    for (const st of ['IN_TRANSIT', 'DELIVERED']) await courier('POST', `/courier/shipments/${tracking}/status`, { status: st });
+    const after = (await courier('GET', '/courier/shipments')).body.find((x: any) => x.trackingCode === tracking);
+    check(after.status === 'DELIVERED' && after.to === null, 'после доставки адрес в отправлении стёрт');
     check((await call('GET', `/groups/${gid}/delivery/me`, c.token)).body.incoming.status === 'DELIVERED', 'получатель видит «доставлено»');
+    check((await call('GET', `/groups/${gid}/delivery/recipient`, santaC.token)).body.shipment.status === 'DELIVERED', 'Санта видит «доставлено»');
   }
+}
+
+console.log('7д. Офисный формат: коды вместо имён');
+{
+  const PLACE = 'Ресепшен, 3 этаж';
+  const og = await call('POST', '/groups', org.token, {
+    name: 'Офис smoke',
+    budget: 5000,
+    mode: 'OFFICE',
+    place: PLACE,
+    drawAt: new Date(Date.now() + 3600_000).toISOString(),
+    exchangeAt: new Date(Date.now() + 7200_000).toISOString(),
+  });
+  check(og.status === 201 && og.body.mode === 'OFFICE' && og.body.place === PLACE, 'создана офисная группа с местом сбора');
+  for (const u of [b, c]) await call('POST', `/invites/${og.body.inviteCode}/join`, u.token);
+  await call('POST', `/groups/${og.body.id}/wishlist/items`, c.token, { title: 'Тёплые носки с оленями' });
+  check((await call('POST', `/groups/${og.body.id}/draw`, org.token)).status === 200, 'жеребьёвка в офисной группе прошла');
+
+  const people = [org, b, c];
+  const codes = new Map<string, string>();
+  for (const u of people) {
+    const r = await call('GET', `/groups/${og.body.id}/recipient`, u.token);
+    check(r.body.receiver === null && /^[A-Z]{2}-\d{2}$/.test(r.body.pickupCode) && r.body.place === PLACE, `${u.name}: вместо имени получателя — код ${r.body.pickupCode}`);
+    const others = people.filter((x) => x !== u);
+    check(others.every((x) => !r.raw.includes(x.id) && !r.raw.includes(`"${x.name}"`)), `${u.name}: в ответе нет ни id, ни имени получателя`);
+    codes.set(u.id, r.body.pickupCode);
+    if (r.raw.includes('Тёплые носки')) check(true, `${u.name} видит вишлист получателя без имени`);
+  }
+  check(new Set(codes.values()).size === 3, 'у каждой коробки свой код');
+  check((await call('GET', `/groups/${og.body.id}/delivery/recipient`, b.token)).status === 409, 'доставка в офисном формате отключена');
+
+  const before = await call('GET', `/groups/${og.body.id}/my-gift`, c.token);
+  check(before.body.pickupCode === null, 'до таймера получатель свой код не видит');
+  const detail = await call('GET', `/groups/${og.body.id}`, org.token);
+  check([...codes.values()].every((code) => !detail.raw.includes(code)), 'организатор кодов не видит');
+  check(detail.body.members.every((m: any) => m.hasWishlist === null), 'после жеребьёвки не видно, у кого заполнен вишлист');
+
+  await call('PATCH', `/groups/${og.body.id}`, org.token, { exchangeAt: new Date(Date.now() - 1000).toISOString() });
+  const after = await call('GET', `/groups/${og.body.id}/my-gift`, c.token);
+  const expected = [...codes.entries()].find(([giver]) => giver !== c.id && after.body.pickupCode === codes.get(giver));
+  check(Boolean(expected) && after.body.place === PLACE, `после таймера получатель видит код своей коробки ${after.body.pickupCode}`);
+  if (process.env.SMOKE_CRON === '1') {
+    let got = false;
+    for (let i = 0; i < 15 && !got; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      got = (await call('GET', '/notifications', c.token)).body.items.some((n: any) => n.type === 'pickup_code_place' && n.data.code === after.body.pickupCode);
+    }
+    check(got, 'cron прислал получателю уведомление с кодом');
+  } else console.log('  · SMOKE_CRON не задан — ожидание уведомления от cron пропущено');
 }
 
 console.log('7в. Сканирование всех ответов API до раскрытия');

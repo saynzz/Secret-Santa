@@ -36,14 +36,18 @@ export async function giftRoutes(app: FastifyInstance) {
 
   app.get('/groups/:id/recipient', async (req) => {
     const { id } = ids(req.params, 'id');
-    const { a } = await myAssignment(id, req.userId, 'giver');
-    const [receiver] = await db.select().from(users).where(eq(users.id, a.receiverId));
+    const { group, a } = await myAssignment(id, req.userId, 'giver');
+    const office = group.mode === 'OFFICE';
+    const [receiver] = office ? [null] : await db.select().from(users).where(eq(users.id, a.receiverId));
     const [m] = await db
       .select({ id: memberships.id })
       .from(memberships)
       .where(and(eq(memberships.groupId, id), eq(memberships.userId, a.receiverId)));
     return {
-      receiver: publicUser(receiver),
+      mode: group.mode,
+      receiver: receiver ? publicUser(receiver) : null,
+      pickupCode: office ? a.pickupCode : null,
+      place: office ? group.place : null,
       wishlist: m ? await loadWishlist(m.id) : { items: [], dontGift: null, sizes: null },
       purchased: Boolean(a.purchasedAt),
       received: Boolean(a.receivedAt),
@@ -105,7 +109,7 @@ export async function giftRoutes(app: FastifyInstance) {
           wishlist: items.map((i) => ({ title: i.title, comment: i.comment })),
           dontGift: m?.dontGift ?? null,
           sizes: m?.sizes ?? null,
-          hint: body.hint || null,
+          hint: [body.hint, m?.interests ? `Увлечения: ${m.interests}` : null].filter(Boolean).join('. ') || null,
           chat,
         },
         (msg) => req.log.warn(msg),
@@ -115,8 +119,16 @@ export async function giftRoutes(app: FastifyInstance) {
 
   app.get('/groups/:id/my-gift', async (req) => {
     const { id } = ids(req.params, 'id');
-    const { a } = await myAssignment(id, req.userId, 'receiver');
-    return { purchased: Boolean(a.purchasedAt), received: Boolean(a.receivedAt), thanks: thanks(a) };
+    const { group, a } = await myAssignment(id, req.userId, 'receiver');
+    const codeOpen = group.mode === 'OFFICE' && (Boolean(group.codesSentAt) || new Date() >= group.exchangeAt);
+    return {
+      purchased: Boolean(a.purchasedAt),
+      received: Boolean(a.receivedAt),
+      thanks: thanks(a),
+      mode: group.mode,
+      pickupCode: codeOpen ? a.pickupCode : null,
+      place: group.mode === 'OFFICE' ? group.place : null,
+    };
   });
 
   app.put('/groups/:id/my-gift/thanks', async (req) => {

@@ -106,7 +106,7 @@ export function ThanksView({ thanks, title }: { thanks: Thanks; title?: string }
   return (
     <figure className="space-y-3">
       {title && (
-        <figcaption className="flex items-center gap-2 text-sm font-semibold text-[#a8823f]">
+        <figcaption className="flex items-center gap-2 text-sm font-semibold text-[#5ccfff]">
           <Heart size={16} /> {title}
         </figcaption>
       )}

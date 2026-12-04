@@ -15,6 +15,7 @@ import type {
   Locale,
   Me,
   MyDelivery,
+  OutgoingShipment,
   ParcelSize,
   RecipientDelivery,
   Shipment,
@@ -38,6 +39,8 @@ export type GroupInput = {
   currency?: string;
   drawAt: string;
   exchangeAt: string;
+  mode?: 'OFFICE' | 'REMOTE';
+  place?: string | null;
 };
 
 export type WishlistItemInput = {
@@ -47,6 +50,8 @@ export type WishlistItemInput = {
   imageUrl?: string | null;
   price?: number | null;
   currency?: string | null;
+  links?: string[];
+  priority?: boolean;
 };
 
 export const api = {
@@ -94,7 +99,7 @@ export const api = {
 
   wishlist: {
     get: (groupId: string) => get<Wishlist>(`/groups/${groupId}/wishlist`),
-    updateMeta: (groupId: string, b: { dontGift?: string | null; sizes?: string | null }) =>
+    updateMeta: (groupId: string, b: { dontGift?: string | null; sizes?: string | null; interests?: string | null }) =>
       put<Wishlist>(`/groups/${groupId}/wishlist`, b),
     addItem: (groupId: string, b: WishlistItemInput) =>
       post<WishlistItem>(`/groups/${groupId}/wishlist/items`, b),
@@ -141,9 +146,8 @@ export const api = {
     deleteMe: (groupId: string) => del(`/groups/${groupId}/delivery/me`),
     recipient: (groupId: string) => get<RecipientDelivery>(`/groups/${groupId}/delivery/recipient`),
     ask: (groupId: string) => post<{ ok: true }>(`/groups/${groupId}/delivery/recipient/ask`),
-    ship: (groupId: string, from: DeliveryAddress, parcel: ParcelSize) =>
-      post<Shipment>(`/groups/${groupId}/delivery/recipient/ship`, { from, parcel }),
-    cancel: (groupId: string) => post<Shipment>(`/groups/${groupId}/delivery/recipient/cancel`),
+    ship: (groupId: string, parcel: ParcelSize) => post<OutgoingShipment>(`/groups/${groupId}/delivery/recipient/ship`, { parcel }),
+    cancel: (groupId: string) => post<OutgoingShipment>(`/groups/${groupId}/delivery/recipient/cancel`),
   },
 
   courier: {

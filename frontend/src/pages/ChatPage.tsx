@@ -59,28 +59,33 @@ export function ChatPage() {
         </div>
         <div className="min-w-0">
           <h1 className="truncate font-display text-[1.6rem] leading-tight font-semibold text-white">
-            {isSanta ? t('chat.santa') : (recipient?.receiver.name ?? t('chat.recipient'))}
+            {isSanta ? t('chat.santa') : (recipient?.receiver?.name ?? (recipient?.pickupCode ? t('office.chatTitle', { code: recipient.pickupCode }) : t('chat.recipient')))}
           </h1>
           <p className="text-sm text-ice">{isSanta ? t('chat.hintSanta') : t('chat.hintRecipient')}</p>
         </div>
       </div>
       <ErrorText error={error} />
 
-      <div className="flex-1 space-y-2 overflow-y-auto rounded-[18px] bg-frost p-4 shadow-[0_0_0_1px_#d9b26f33,0_18px_40px_-18px_#02061a]">
+      <div className="postcard flex-1 space-y-3 overflow-y-auto rounded-[22px] p-4">
         {data?.messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-ink/50">
-            <Mail aria-hidden size={34} strokeWidth={1.4} className="text-[#a8823f]" />
+            <Mail aria-hidden size={34} strokeWidth={1.4} className="text-[#5ccfff]" />
             <p className="max-w-[26ch]">{isSanta ? t('chat.emptySanta') : t('chat.emptyRecipient')}</p>
           </div>
         )}
         {data?.messages.map((m) => (
           <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
             <div
-              className={`max-w-[80%] rounded-[20px] px-4 py-2.5 whitespace-pre-wrap ${
-                m.mine ? 'rounded-br-md bg-ink text-white' : 'rounded-bl-md bg-white text-ink ring-1 ring-candle/30'
+              className={`max-w-[80%] rounded-[18px] px-4 py-2.5 whitespace-pre-wrap ${
+                m.mine ? 'rounded-br-md bg-gradient-to-br from-[#1f6f8f] to-[#3b3a9a] text-white shadow-[0_8px_18px_-12px_#02061a]' : 'rounded-bl-md border-l-[3px] border-lantern/70 bg-white/[.08] text-ink ring-1 ring-white/10'
               }`}
               style={{ animation: 'pop-in .3s ease-out' }}
             >
+              {!m.mine && isSanta && (
+                <div className="mb-0.5 flex items-center gap-1 text-xs font-bold text-lantern">
+                  <VenetianMask size={13} aria-hidden /> {t('chat.santa')}
+                </div>
+              )}
               {m.text}
               <div className={`mt-0.5 text-right text-[11px] ${m.mine ? 'text-white/70' : 'text-ink/40'}`}>
                 {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

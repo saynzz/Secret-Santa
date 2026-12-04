@@ -11,7 +11,7 @@ export function Avatar({ user, size = 40 }: { user: PublicUser; size?: number })
   const failed = !src || failedSrc === src;
   if (failed) {
     const hue = [...user.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
-    const bg = ['#1f4a3c', '#6e1422', '#26386e', '#6b5426'][hue];
+    const bg = ['#1f4a3c', '#ff6fae', '#26386e', '#1d5a7a'][hue];
     return (
       <span
         style={{ width: size, height: size, fontSize: size * 0.42, background: bg }}
@@ -61,7 +61,7 @@ export function BackLink({ to }: { to: string }) {
   );
 }
 
-export const STATUS_DOT: Record<GroupStatus, string> = { OPEN: '#d9b26f', DRAWN: '#c75a6a', REVEALED: '#6fbf9c' };
+export const STATUS_DOT: Record<GroupStatus, string> = { OPEN: '#5ccfff', DRAWN: '#ff6fae', REVEALED: '#6fbf9c' };
 
 export function StatusPill({ status }: { status: GroupStatus }) {
   const { t } = useTranslation();
@@ -91,11 +91,11 @@ export function Chip({ icon, children, dark = false }: { icon: ReactNode; childr
 export function NorthStar({ size = 30, glow = true }: { size?: number; glow?: boolean }) {
   const id = useId();
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden style={glow ? { filter: 'drop-shadow(0 0 6px #f0d9a866)' } : undefined}>
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden style={glow ? { filter: 'drop-shadow(0 0 6px #b4fff066)' } : undefined}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fbeccb" />
-          <stop offset="1" stopColor="#c9a05a" />
+          <stop offset="0" stopColor="#e6fbff" />
+          <stop offset="1" stopColor="#46e6c0" />
         </linearGradient>
       </defs>
       <path d="M20 0 L22.2 17.8 L40 20 L22.2 22.2 L20 40 L17.8 22.2 L0 20 L17.8 17.8 Z" fill={`url(#${id})`} />
@@ -110,27 +110,27 @@ export function GiftBox({ size = 140, lidClass = '', boxClass = '' }: { size?: n
     <svg width={size} height={size} viewBox="0 0 140 140" aria-hidden className="overflow-visible">
       <defs>
         <linearGradient id={`box${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7d1a2b" />
-          <stop offset="1" stopColor="#4e0d19" />
+          <stop offset="0" stopColor="#4b3bb5" />
+          <stop offset="1" stopColor="#231a6b" />
         </linearGradient>
         <linearGradient id={`lid${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9a2236" />
-          <stop offset="1" stopColor="#701527" />
+          <stop offset="0" stopColor="#6a52e0" />
+          <stop offset="1" stopColor="#3c2f9a" />
         </linearGradient>
         <linearGradient id={`gold${id}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#b88c45" />
-          <stop offset=".5" stopColor="#f3dfb2" />
-          <stop offset="1" stopColor="#b88c45" />
+          <stop offset="0" stopColor="#3aa8d8" />
+          <stop offset=".5" stopColor="#c9f6ff" />
+          <stop offset="1" stopColor="#3aa8d8" />
         </linearGradient>
       </defs>
       <g className={boxClass} style={{ transformBox: 'fill-box', transformOrigin: 'center bottom' }}>
         <rect x={22} y={60} width={96} height={72} rx={3} fill={`url(#box${id})`} />
-        <rect x={27} y={65} width={86} height={62} rx={1.5} fill="none" stroke="#d9b26f" strokeOpacity={0.35} strokeWidth={0.8} />
+        <rect x={27} y={65} width={86} height={62} rx={1.5} fill="none" stroke="#5ccfff" strokeOpacity={0.35} strokeWidth={0.8} />
         <rect x={65} y={60} width={10} height={72} fill={`url(#gold${id})`} />
       </g>
       <g className={lidClass} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
         <rect x={17} y={45} width={106} height={19} rx={2.5} fill={`url(#lid${id})`} />
-        <rect x={17} y={62} width={106} height={2} fill="#3d0a14" opacity={0.5} />
+        <rect x={17} y={62} width={106} height={2} fill="#170f4a" opacity={0.5} />
         <rect x={65} y={45} width={10} height={19} fill={`url(#gold${id})`} />
         <g fill="none" stroke={`url(#gold${id})`} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
           <path d="M70 45 C60 30 42 24 40 34 C38 42 56 46 70 45 Z" />
@@ -138,8 +138,51 @@ export function GiftBox({ size = 140, lidClass = '', boxClass = '' }: { size?: n
           <path d="M68 47 C64 54 58 58 52 60" />
           <path d="M72 47 C76 54 82 58 88 60" />
         </g>
-        <rect x={65.5} y={40.5} width={9} height={9} rx={2} fill="#e9cc8f" />
+        <rect x={65.5} y={40.5} width={9} height={9} rx={2} fill="#b4fff0" />
       </g>
+    </svg>
+  );
+}
+
+export function Bow({ className = '', size = 46 }: { className?: string; size?: number }) {
+  const id = useId().replace(/:/g, '');
+  return (
+    <svg width={size} height={size * 0.8} viewBox="0 0 60 48" aria-hidden className={className} style={{ filter: 'drop-shadow(0 3px 4px #02061a55)' }}>
+      <defs>
+        <linearGradient id={`bow${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#c9f6ff" />
+          <stop offset=".55" stopColor="#5ccfff" />
+          <stop offset="1" stopColor="#5ccfff" />
+        </linearGradient>
+      </defs>
+      <g fill={`url(#bow${id})`} stroke="#5ccfff" strokeWidth={0.8} strokeLinejoin="round">
+        <path d="M30 20 C22 4 4 2 4 14 C4 24 20 24 30 20 Z" />
+        <path d="M30 20 C38 4 56 2 56 14 C56 24 40 24 30 20 Z" />
+        <path d="M28 22 L20 44 L26 40 L29 46 L31 24 Z" />
+        <path d="M32 22 L40 44 L34 40 L31 46 L29 24 Z" />
+        <rect x={25} y={15} width={10} height={10} rx={3} />
+      </g>
+    </svg>
+  );
+}
+
+export function Stamp({ className = '' }: { className?: string }) {
+  return (
+    <svg width={64} height={76} viewBox="0 0 64 76" aria-hidden className={`rotate-[4deg] ${className}`} style={{ filter: 'drop-shadow(0 2px 3px #ff6fae33)' }}>
+      <path
+        d="M4 2 h56 v4 a3 3 0 0 0 0 6 v6 a3 3 0 0 0 0 6 v6 a3 3 0 0 0 0 6 v6 a3 3 0 0 0 0 6 v6 a3 3 0 0 0 0 6 v8 h-56 v-8 a3 3 0 0 0 0 -6 v-6 a3 3 0 0 0 0 -6 v-6 a3 3 0 0 0 0 -6 v-6 a3 3 0 0 0 0 -6 v-6 a3 3 0 0 0 0 -6 Z"
+        fill="#fffaf0"
+        stroke="#5ccfff"
+        strokeWidth={1}
+      />
+      <rect x={10} y={10} width={44} height={50} rx={2} fill="#0e1838" />
+      <path d="M32 18 L34.2 31.8 L48 34 L34.2 36.2 L32 50 L29.8 36.2 L16 34 L29.8 31.8 Z" fill="#b4fff0" />
+      <circle cx={18} cy={18} r={1} fill="#fff" />
+      <circle cx={45} cy={22} r={1.2} fill="#fff" />
+      <circle cx={42} cy={52} r={0.9} fill="#fff" />
+      <text x={32} y={70} textAnchor="middle" fontSize={7} fontWeight={700} fill="#ff6fae" fontFamily="Manrope Variable, sans-serif">
+        2026
+      </text>
     </svg>
   );
 }

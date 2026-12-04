@@ -27,6 +27,8 @@ export const groupSummary = (g: Group, myRole: string, membersCount: number) => 
   drawAt: g.drawAt,
   exchangeAt: g.exchangeAt,
   status: g.status,
+  mode: g.mode,
+  place: g.place,
   myRole,
   membersCount,
 });
@@ -36,15 +38,18 @@ export const wishlistItem = (i: WishlistItem) => ({
   title: i.title,
   comment: i.comment,
   url: i.url,
+  links: i.links ?? [],
   imageUrl: i.imageUrl,
   price: i.price,
   currency: i.currency,
+  priority: i.priority,
 });
 
-export const wishlist = (m: Pick<Membership, 'dontGift' | 'sizes'>, items: WishlistItem[]) => ({
+export const wishlist = (m: Pick<Membership, 'dontGift' | 'sizes' | 'interests'>, items: WishlistItem[]) => ({
   items: items.map(wishlistItem),
   dontGift: m.dontGift,
   sizes: m.sizes,
+  interests: m.interests,
 });
 
 export const notification = (n: Notification) => ({

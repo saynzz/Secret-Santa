@@ -9,7 +9,8 @@ RUN cd backend && npm ci
 COPY frontend frontend
 COPY backend backend
 RUN cd frontend && npm run build \
- && cd ../backend && npm run build && npm prune --omit=dev
+ && cd ../backend && npm run build && npm prune --omit=dev \
+ && chmod -R a+rX /app/backend /app/frontend/dist
 
 FROM node:22-alpine
 ENV NODE_ENV=production

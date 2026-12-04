@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { config } from '../../config.js';
 
 export interface Address {
   fullName: string;
@@ -8,9 +9,24 @@ export interface Address {
   comment?: string | null;
 }
 
+export type Parcel = 'S' | 'M' | 'L';
+
+export interface ShipmentOrder {
+  to: Address;
+  parcel: Parcel;
+  reference: string;
+}
+
+export interface BookedShipment {
+  trackingCode: string;
+  dropOffCode: string;
+}
+
 export interface DeliveryProvider {
   name: string;
-  createShipment(from: Address, to: Address, parcel: 'S' | 'M' | 'L'): Promise<{ trackingCode: string }>;
+  title: string;
+  createShipment(order: ShipmentOrder): Promise<BookedShipment>;
+  cancelShipment?(trackingCode: string): Promise<void>;
 }
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -20,11 +36,25 @@ export function newTrackingCode() {
   return `SANTA-${part()}-${part()}`;
 }
 
-export const demoCourier: DeliveryProvider = {
+export function newDropOffCode() {
+  const part = () => String(randomInt(10_000)).padStart(4, '0');
+  return `${part()}-${part()}`;
+}
+
+export const demoCarrier: DeliveryProvider = {
   name: 'demo',
+  title: 'Демо-служба доставки',
   async createShipment() {
-    return { trackingCode: newTrackingCode() };
+    return { trackingCode: newTrackingCode(), dropOffCode: newDropOffCode() };
   },
 };
 
-export const deliveryProvider: DeliveryProvider = demoCourier;
+const providers: Record<string, DeliveryProvider> = { demo: demoCarrier };
+
+export function registerProvider(p: DeliveryProvider) {
+  providers[p.name] = p;
+}
+
+export function deliveryProvider(): DeliveryProvider {
+  return providers[config.DELIVERY_PROVIDER] ?? demoCarrier;
+}

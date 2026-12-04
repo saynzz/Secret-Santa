@@ -1,15 +1,4 @@
-import {
-  boolean,
-  index,
-  integer,
-  jsonb,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -20,6 +9,8 @@ export const groupStatus = pgEnum('group_status', [
   'REVEALED',
 ]);
 export const memberRole = pgEnum('member_role', ['ORGANIZER', 'MEMBER']);
+
+export const groupMode = pgEnum('group_mode', ['OFFICE', 'REMOTE']);
 
 export const users = pgTable('users', {
   id: id(),
@@ -45,6 +36,9 @@ export const groups = pgTable(
     exchangeAt: ts('exchange_at').notNull(),
     inviteCode: text('invite_code').notNull().unique(),
     status: groupStatus('status').notNull().default('OPEN'),
+    mode: groupMode('mode').notNull().default('REMOTE'),
+    place: text('place'),
+    codesSentAt: ts('codes_sent_at'),
     organizerId: uuid('organizer_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -68,6 +62,7 @@ export const memberships = pgTable(
     role: memberRole('role').notNull().default('MEMBER'),
     dontGift: text('dont_gift'),
     sizes: text('sizes'),
+    interests: text('interests'),
     joinedAt: ts('joined_at').notNull().defaultNow(),
   },
   (t) => [unique('memberships_group_user').on(t.groupId, t.userId)],
@@ -81,9 +76,11 @@ export const wishlistItems = pgTable('wishlist_items', {
   title: text('title').notNull(),
   comment: text('comment'),
   url: text('url'),
+  links: jsonb('links').$type<string[]>().notNull().default([]),
   imageUrl: text('image_url'),
   price: integer('price'),
   currency: text('currency'),
+  priority: boolean('priority').notNull().default(false),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
 
@@ -123,10 +120,12 @@ export const assignments = pgTable(
     thanksPhoto: text('thanks_photo'),
     thanksThumb: text('thanks_thumb'),
     thankedAt: ts('thanked_at'),
+    pickupCode: text('pickup_code'),
   },
   (t) => [
     unique('assignments_group_giver').on(t.groupId, t.giverId),
     unique('assignments_group_receiver').on(t.groupId, t.receiverId),
+    unique('assignments_group_pickup_code').on(t.groupId, t.pickupCode),
   ],
 );
 
@@ -181,6 +180,8 @@ export const shipments = pgTable('shipments', {
     .unique()
     .references(() => assignments.id, { onDelete: 'cascade' }),
   trackingCode: text('tracking_code').notNull().unique(),
+  dropOffCode: text('drop_off_code').unique(),
+  provider: text('provider').notNull().default('demo'),
   status: shipmentStatus('status').notNull().default('REQUESTED'),
   parcel: text('parcel').notNull().default('M'),
   fromSecret: text('from_secret'),
