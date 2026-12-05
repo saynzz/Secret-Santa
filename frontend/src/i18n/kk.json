@@ -158,7 +158,8 @@
     "otherCurrencyShort": "Сайтта {{price}} — бағаны топ валютасында жазыңыз",
     "rowOver": "Топ бюджетінен қымбат",
     "fromPrice": "{{price}} бастап",
-    "removePhoto": "Суретті алып тастау"
+    "removePhoto": "Суретті алып тастау",
+    "saveAndBack": "Сақтап, оралу"
   },
   "recipient": {
     "title": "Сен сыйлық бересің",

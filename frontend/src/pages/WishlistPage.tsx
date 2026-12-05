@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Link2, Loader2, Pencil, Plus, Sparkle, Star, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/endpoints';
 import type { WishlistItem } from '../api/types';
 import { BackLink, ErrorText, Loading, Stamp } from '../components/ui';
@@ -68,6 +68,7 @@ export function WishlistPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const qc = useQueryClient();
+  const nav = useNavigate();
   const key = ['wishlist', id];
   const { data, isLoading } = useQuery({
     queryKey: key,
@@ -85,7 +86,6 @@ export function WishlistPage() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [meta, setMeta] = useState({ dontGift: '', sizes: '', interests: '' });
-  const [saved, setSaved] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const requested = useRef(new Map<number, string>());
 
@@ -181,10 +181,9 @@ export function WishlistPage() {
         sizes: meta.sizes || null,
         interests: meta.interests || null,
       }),
-    onSuccess: () => {
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-      refresh();
+    onSuccess: async () => {
+      await Promise.all([refresh(), qc.invalidateQueries({ queryKey: ['group', id] })]);
+      nav(`/groups/${id}`);
     },
   });
 
@@ -476,8 +475,9 @@ export function WishlistPage() {
           onChange={(e) => setMeta({ ...meta, sizes: e.target.value })}
         />
         <ErrorText error={saveMeta.error} />
-        <button className="btn-secondary w-full" onClick={() => saveMeta.mutate()}>
-          {saved ? t('common.saved') : t('common.save')}
+        <button className="btn-primary mt-2 w-full" disabled={saveMeta.isPending} onClick={() => saveMeta.mutate()}>
+          {saveMeta.isPending ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Check size={18} className="max-[360px]:hidden" aria-hidden />}
+          {t('wishlist.saveAndBack')}
         </button>
       </section>
     </div>

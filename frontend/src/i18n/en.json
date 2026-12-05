@@ -158,7 +158,8 @@
     "otherCurrencyShort": "The site lists {{price}} — enter it in the group currency",
     "rowOver": "Over the group budget",
     "fromPrice": "from {{price}}",
-    "removePhoto": "Remove photo"
+    "removePhoto": "Remove photo",
+    "saveAndBack": "Save and go back"
   },
   "recipient": {
     "title": "You are gifting",

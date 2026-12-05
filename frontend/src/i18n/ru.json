@@ -158,7 +158,8 @@
     "otherCurrencyShort": "На сайте {{price}} — укажите цену в валюте группы",
     "rowOver": "Дороже бюджета группы",
     "fromPrice": "от {{price}}",
-    "removePhoto": "Убрать фото"
+    "removePhoto": "Убрать фото",
+    "saveAndBack": "Сохранить и вернуться"
   },
   "recipient": {
     "title": "Ты даришь",
