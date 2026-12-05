@@ -1,10 +1,10 @@
 import { and, eq, gt, isNull, lte } from 'drizzle-orm';
 import cron from 'node-cron';
 import { config } from '../config.js';
-import { assignments, db, groups, memberships } from '../db/index.js';
+import { assignments, db, groups, memberships, users } from '../db/index.js';
 import { emitToUsers } from './realtime.js';
 import { ApiError } from '../lib/errors.js';
-import { runDraw } from './draw/service.js';
+import { explain, runDraw } from './draw/service.js';
 import { notify, notifyMany } from './notify.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -19,7 +19,15 @@ export async function autoDraws() {
       await runDraw(g.id);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'ALREADY_DRAWN') continue;
-      const reason = e instanceof ApiError ? e.message : 'внутренняя ошибка';
+      const [org] = await db.select({ locale: users.locale }).from(users).where(eq(users.id, g.organizerId));
+      const locale = org?.locale ?? 'ru';
+      const d = e instanceof ApiError ? (e.details as { blockedGivers?: { name: string }[]; availableReceivers?: { name: string }[] } | undefined) : undefined;
+      const reason =
+        e instanceof ApiError && (e.code === 'DRAW_TOO_FEW' || e.code === 'DRAW_IMPOSSIBLE')
+          ? explain(e.code === 'DRAW_TOO_FEW' ? 'TOO_FEW_PARTICIPANTS' : 'NO_MATCHING', d?.blockedGivers ?? [], d?.availableReceivers ?? [], locale)
+          : e instanceof ApiError
+            ? e.message
+            : { ru: 'внутренняя ошибка', kk: 'ішкі қате', en: 'internal error' }[locale as 'ru' | 'kk' | 'en'] ?? 'внутренняя ошибка';
       await db.update(groups).set({ lastDrawError: reason }).where(eq(groups.id, g.id));
       await notify(g.organizerId, 'draw_failed', g.id, { group: g.name, reason });
     }

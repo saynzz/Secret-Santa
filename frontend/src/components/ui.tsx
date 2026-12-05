@@ -33,9 +33,33 @@ export function Avatar({ user, size = 40 }: { user: PublicUser; size?: number })
   );
 }
 
+type Named = { name?: string };
+const joinNames = (xs: unknown) => (Array.isArray(xs) ? (xs as Named[]).map((x) => x?.name).filter(Boolean).join(', ') : '');
+
+export function useErrorMessage() {
+  const { t, i18n } = useTranslation();
+  return (error: unknown): string => {
+    if (error instanceof ApiError) {
+      if (i18n.language === 'ru' && error.code !== 'NETWORK') return error.message;
+      const d = (error.details && typeof error.details === 'object' ? error.details : {}) as Record<string, unknown>;
+      if (error.code === 'DRAW_IMPOSSIBLE') {
+        const blocked = joinNames(d.blockedGivers);
+        const available = joinNames(d.availableReceivers);
+        return available ? t('errors.DRAW_IMPOSSIBLE', { blocked, available }) : t('errors.DRAW_IMPOSSIBLE_ONE', { name: blocked });
+      }
+      const key = `errors.${error.code}`;
+      return i18n.exists(key) ? t(key, d) : t('errors.generic');
+    }
+    if (error instanceof TypeError) return t('errors.NETWORK');
+    if (error instanceof Error) return i18n.exists(`errors.${error.message}`) ? t(`errors.${error.message}`) : error.message;
+    return String(error);
+  };
+}
+
 export function ErrorText({ error }: { error: unknown }) {
+  const message = useErrorMessage();
   if (!error) return null;
-  const msg = error instanceof ApiError ? error.message : String(error);
+  const msg = message(error);
   return <p className="rounded-xl border border-lantern/20 bg-lantern/[.07] px-4 py-2.5 text-sm font-medium text-lantern-dark">{msg}</p>;
 }
 

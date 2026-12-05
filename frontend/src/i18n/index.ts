@@ -18,4 +18,25 @@ i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng;
 });
 
+const PICKED_KEY = 'santa_lang_picked';
+
+export function pickLanguage(lng: string) {
+  try {
+    sessionStorage.setItem(PICKED_KEY, lng);
+  } catch {
+    return i18n.changeLanguage(lng);
+  }
+  return i18n.changeLanguage(lng);
+}
+
+export function takePickedLanguage(): string | null {
+  try {
+    const v = sessionStorage.getItem(PICKED_KEY);
+    sessionStorage.removeItem(PICKED_KEY);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 export default i18n;

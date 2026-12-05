@@ -7,18 +7,33 @@ import { notifyMany } from '../notify.js';
 import { emitToUsers } from '../realtime.js';
 import { draw, MIN_PARTICIPANTS, validatePairs } from './algorithm.js';
 
-function explain(code: string, blocked: { name: string }[], available: { name: string }[]): string {
-  if (code === 'TOO_FEW_PARTICIPANTS') {
-    return `Для жеребьёвки нужно минимум ${MIN_PARTICIPANTS} участника`;
-  }
+type Locale = 'ru' | 'kk' | 'en';
+
+export function explain(code: string, blocked: { name: string }[], available: { name: string }[], locale: string = 'ru'): string {
+  const l: Locale = locale === 'kk' || locale === 'en' ? locale : 'ru';
   const names = (xs: { name: string }[]) => xs.map((x) => x.name).join(', ');
-  if (blocked.length === 1 && available.length === 0) {
-    return `${blocked[0].name} не может никому дарить: исключён(а) со всеми участниками. Уберите часть исключений.`;
+  if (code === 'TOO_FEW_PARTICIPANTS') {
+    return {
+      ru: `Для жеребьёвки нужно минимум ${MIN_PARTICIPANTS} участника`,
+      kk: `Жеребе үшін кемінде ${MIN_PARTICIPANTS} қатысушы керек`,
+      en: `The draw needs at least ${MIN_PARTICIPANTS} participants`,
+    }[l];
   }
-  return (
-    `Жеребьёвка невозможна: ${names(blocked)} могут дарить только ${names(available)} — ` +
-    `получателей меньше, чем дарителей. Уберите часть исключений или пригласите ещё участников.`
-  );
+  if (blocked.length === 1 && available.length === 0) {
+    const n = blocked[0].name;
+    return {
+      ru: `${n} не может никому дарить: исключён(а) со всеми участниками. Уберите часть исключений.`,
+      kk: `${n} ешкімге сыйлық бере алмайды: барлық қатысушымен шектеу қойылған. Шектеулердің бір бөлігін алып тастаңыз.`,
+      en: `${n} can't give to anyone: excluded with every participant. Remove some exclusions.`,
+    }[l];
+  }
+  const b = names(blocked);
+  const a = names(available);
+  return {
+    ru: `Жеребьёвка невозможна: ${b} могут дарить только ${a} — получателей меньше, чем дарителей. Уберите часть исключений или пригласите ещё участников.`,
+    kk: `Жеребе мүмкін емес: ${b} тек мына адамдарға сыйлық бере алады: ${a}. Алушылар берушілерден аз. Шектеулердің бір бөлігін алып тастаңыз немесе тағы қатысушы шақырыңыз.`,
+    en: `The draw is impossible: ${b} can only give to ${a}, so there are fewer recipients than givers. Remove some exclusions or invite more people.`,
+  }[l];
 }
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';

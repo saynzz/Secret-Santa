@@ -79,14 +79,19 @@ export function localeOf(languageCode: string): Locale {
   return lang.startsWith('kk') ? 'kk' : lang.startsWith('en') ? 'en' : 'ru';
 }
 
-const fmtDate = (d: Date, locale: Locale) =>
-  new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Almaty',
-  }).format(d);
+const KK_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+
+const fmtDate = (d: Date, locale: Locale) => {
+  const opts = { timeZone: 'Asia/Almaty' } as const;
+  const time = new Intl.DateTimeFormat('ru-RU', { ...opts, hour: '2-digit', minute: '2-digit' }).format(d);
+  if (locale === 'kk') {
+    const parts = new Intl.DateTimeFormat('en-GB', { ...opts, day: 'numeric', month: 'numeric' }).formatToParts(d);
+    const day = parts.find((p) => p.type === 'day')!.value;
+    const month = Number(parts.find((p) => p.type === 'month')!.value) - 1;
+    return `${day} ${KK_MONTHS[month]}, ${time}`;
+  }
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ru-RU', { ...opts, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(d);
+};
 
 async function groupsText(userId: string, locale: Locale) {
   const rows = await db

@@ -24,7 +24,7 @@ const T: Record<string, Record<Locale, string>> = {
   },
   exchange_soon: {
     ru: '⏰ До вручения подарков в группе «{group}» осталось дней: {days}. Подарок уже куплен?',
-    kk: '⏰ «{group}» тобында сыйлық беруге {days} күн қалды. Сыйлық алынды ма?',
+    kk: '⏰ «{group}» тобында сыйлық беруге {days} күн қалды. Сыйлық сатып алынды ма?',
     en: '⏰ {days} day(s) left until the gift exchange in “{group}”. Got your gift yet?',
   },
   progress: {
@@ -44,7 +44,7 @@ const T: Record<string, Record<Locale, string>> = {
   },
   delivery_requested: {
     ru: '📦 Твой Тайный Санта в группе «{group}» хочет отправить подарок. Укажи адрес доставки — Санта его не увидит.',
-    kk: '📦 «{group}» тобындағы Аяз Атаң сыйлық жібергісі келеді. Жеткізу мекенжайын көрсет — Аяз Ата оны көрмейді.',
+    kk: '📦 «{group}» тобындағы Аяз Атаң саған сыйлық жібергісі келеді. Жеткізу мекенжайыңды көрсет — Аяз Ата оны көрмейді.',
     en: '📦 Your Secret Santa in “{group}” wants to ship your gift. Add a delivery address — Santa won’t see it.',
   },
   shipment_sent: {
@@ -59,12 +59,12 @@ const T: Record<string, Record<Locale, string>> = {
   },
   pickup_code: {
     ru: '🎁 Время подарков в группе «{group}»! Твой подарок подписан кодом {code} — найди коробку с этим кодом.',
-    kk: '🎁 «{group}» тобында сыйлық уақыты! Сыйлығыңда {code} коды жазылған — осы коды бар қорапты тап.',
+    kk: '🎁 «{group}» тобында сыйлық уақыты! Сыйлығыңның коды: {code}. Осы коды бар қорапты тап.',
     en: '🎁 Gift time in “{group}”! Your gift is labelled {code} — look for the box with this code.',
   },
   pickup_code_place: {
     ru: '🎁 Время подарков в группе «{group}»! Твой подарок подписан кодом {code}. Он ждёт тебя здесь: {place}.',
-    kk: '🎁 «{group}» тобында сыйлық уақыты! Сыйлығыңда {code} коды жазылған. Ол сені мына жерде күтеді: {place}.',
+    kk: '🎁 «{group}» тобында сыйлық уақыты! Сыйлығыңның коды: {code}. Ол сені мына жерде күтеді: {place}.',
     en: '🎁 Gift time in “{group}”! Your gift is labelled {code}. It is waiting for you here: {place}.',
   },
   shipment_delivered: {
@@ -79,7 +79,7 @@ const T: Record<string, Record<Locale, string>> = {
   },
   shipment_cancelled: {
     ru: '↩️ Отправка подарка {code} в группе «{group}» отменена.',
-    kk: '↩️ «{group}» тобындағы {code} жіберілімі тоқтатылды.',
+    kk: '↩️ «{group}» тобындағы {code} жөнелтілімі тоқтатылды.',
     en: '↩️ Shipment {code} in “{group}” was cancelled.',
   },
   open_button: { ru: 'Открыть', kk: 'Ашу', en: 'Open' },
@@ -126,7 +126,7 @@ const T: Record<string, Record<Locale, string>> = {
     en: 'You are not in any group yet. Create one or join with an invite link.',
   },
   tg_group_draw: { ru: '🎲 Жеребьёвка: {date}', kk: '🎲 Жеребе: {date}', en: '🎲 Draw: {date}' },
-  tg_group_exchange: { ru: '🎁 Вручение подарков: {date}', kk: '🎁 Сыйлық тапсыру: {date}', en: '🎁 Gift exchange: {date}' },
+  tg_group_exchange: { ru: '🎁 Вручение подарков: {date}', kk: '🎁 Сыйлық беру: {date}', en: '🎁 Gift exchange: {date}' },
   tg_group_revealed: { ru: '✨ Санты раскрыты', kk: '✨ Аяз Аталар ашылды', en: '✨ Santas revealed' },
   tg_help: {
     ru: 'Что я умею:\n/groups — ваши группы и ближайшие даты\n/stop — отключить уведомления\n\nВсё остальное — на сайте.',
@@ -143,7 +143,7 @@ const T: Record<string, Record<Locale, string>> = {
   },
   tg_description: {
     ru: 'Бот веб-приложения «Тайный Санта». Через него можно войти на сайт и получать уведомления: результат жеребьёвки, сообщения из анонимного чата, код подарка и напоминание о дне вручения.',
-    kk: '«Құпия Аяз Ата» веб-қосымшасының боты. Ол арқылы сайтқа кіріп, хабарламалар алуға болады: жеребе нәтижесі, анонимді чат хабарламалары, сыйлық коды және тапсыру күні туралы еске салғыш.',
+    kk: '«Құпия Аяз Ата» веб-қосымшасының боты. Ол арқылы сайтқа кіріп, хабарламалар алуға болады: жеребе нәтижесі, анонимді чат хабарламалары, сыйлық коды және сыйлық беру күні туралы еске салғыш.',
     en: 'The Secret Santa web app bot. Use it to sign in and get notifications: draw results, anonymous chat messages, your gift code and an exchange day reminder.',
   },
   tg_unknown_code: {

@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useCallback, useState, type FormEvent } from 'react';
 import type { AuthResponse } from '../api/types';
 import { useTranslation } from 'react-i18next';
+import { pickLanguage } from '../i18n';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/endpoints';
 import type { Locale } from '../api/types';
@@ -59,11 +60,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <Snowfall />
       <Aurora />
 
-      <div className="absolute top-14 left-4 z-10 flex gap-1 rounded-full border border-white/15 bg-night/60 p-1 backdrop-blur">
+      <div className="absolute top-14 left-4 z-20 flex gap-1 rounded-full border border-white/15 bg-night/60 p-1 backdrop-blur">
         {LANGS.map((l) => (
           <button
             key={l.code}
-            onClick={() => i18n.changeLanguage(l.code)}
+            onClick={() => pickLanguage(l.code)}
             className={`rounded-full px-3 py-1 text-xs font-bold transition ${
               i18n.language === l.code ? 'bg-candle text-night' : 'text-white/75 hover:text-white'
             }`}

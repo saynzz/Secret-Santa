@@ -2,7 +2,7 @@ export async function compressImage(
   file: File,
   { maxSide = 1024, quality = 0.82, square = false, maxKb = 600 } = {},
 ): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('Выберите файл с картинкой');
+  if (!file.type.startsWith('image/')) throw new Error('IMAGE_TYPE');
   const bitmap = await createImageBitmap(file);
   let sx = 0;
   let sy = 0;
@@ -28,5 +28,5 @@ export async function compressImage(
     const url = canvas.toDataURL('image/jpeg', q);
     if ((url.length * 3) / 4 / 1024 <= maxKb) return url;
   }
-  throw new Error('Картинка слишком большая');
+  throw new Error('IMAGE_TOO_BIG');
 }

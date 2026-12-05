@@ -4,7 +4,8 @@ import { setOnUnauthorized, tokenStore } from '../api/client';
 import { api } from '../api/endpoints';
 import { connectSocket, disconnectSocket } from '../api/socket';
 import type { AuthResponse, Me } from '../api/types';
-import i18n from '../i18n';
+import i18n, { takePickedLanguage } from '../i18n';
+import type { Locale } from '../api/types';
 
 interface AuthCtx {
   user: Me | null;
@@ -57,7 +58,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setSession = useCallback(
     (r: AuthResponse) => {
       tokenStore.set(r.token);
-      setUser(r.user);
+      const picked = takePickedLanguage() as Locale | null;
+      if (picked && picked !== r.user.locale) {
+        setUser({ ...r.user, locale: picked });
+        api.me.update({ locale: picked }).then(setUserState).catch(() => {});
+      } else {
+        setUser(r.user);
+      }
       startSocket(r.token);
     },
     [setUser, startSocket],

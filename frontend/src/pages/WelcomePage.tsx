@@ -1,6 +1,7 @@
 import { EyeOff, Gift, MessageCircle, Shuffle, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { pickLanguage } from '../i18n';
 import { Link, Navigate } from 'react-router-dom';
 import type { Locale } from '../api/types';
 import { Aurora } from '../components/festive/Aurora';
@@ -42,7 +43,7 @@ export function WelcomePage() {
           {LANGS.map((l) => (
             <button
               key={l.code}
-              onClick={() => i18n.changeLanguage(l.code)}
+              onClick={() => pickLanguage(l.code)}
               className={`rounded-full px-3 py-1 text-xs font-bold transition ${i18n.language === l.code ? 'bg-candle text-night' : 'text-white/75 hover:text-white'}`}
             >
               {l.label}
