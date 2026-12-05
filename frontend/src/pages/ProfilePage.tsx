@@ -1,6 +1,7 @@
-import { Camera, Loader2, Send, Snowflake, Trash2 } from 'lucide-react';
+import { Camera, ChevronRight, LifeBuoy, Loader2, Send, Snowflake, Trash2 } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/endpoints';
 import type { Locale } from '../api/types';
@@ -174,6 +175,11 @@ export function ProfilePage() {
         <ErrorText error={tgLink.error} />
       </section>
 
+      <Link to="/help" className="card flex items-center gap-3 transition hover:bg-white/[.08]">
+        <LifeBuoy size={20} aria-hidden className="shrink-0 text-candle" />
+        <span className="flex-1 font-semibold">{t('help.link')}</span>
+        <ChevronRight size={18} aria-hidden className="text-ink/40" />
+      </Link>
       <button className="btn-ghost w-full" onClick={logout}>
         {t('nav.logout')}
       </button>

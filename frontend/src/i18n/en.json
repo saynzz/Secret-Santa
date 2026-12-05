@@ -444,5 +444,48 @@
     "TELEGRAM_DISABLED": "The Telegram bot is not set up on the server",
     "IMAGE_TYPE": "Choose an image file",
     "IMAGE_TOO_BIG": "The image is too large"
+  },
+  "help": {
+    "title": "Help",
+    "subtitle": "Answers to common questions. Can’t find yours? Write to us.",
+    "link": "Help and support",
+    "back": "Back to home",
+    "supportTitle": "Didn’t find an answer?",
+    "supportText": "Message our Telegram bot: your question reaches the team, and the answer arrives in the same chat.",
+    "supportButton": "Contact support",
+    "q": {
+      "join": {
+        "q": "How do I join a group?",
+        "a": "Open the invite link or point your phone camera at the organizer’s QR code. You can also type the invite code on the home page. After the draw, nobody can join the group."
+      },
+      "noName": {
+        "q": "Why can’t I see my recipient’s name?",
+        "a": "That’s how the office format works: Santa sees only a code and the wishlist. Write the code on the box and bring the gift to the agreed place. When the timer ends, the recipient gets their code and picks up the box."
+      },
+      "whoSees": {
+        "q": "Who can see who gives to whom?",
+        "a": "Only Santa. Neither the organizer nor other members see the pairs until the group reveals them on the exchange day."
+      },
+      "drawFails": {
+        "q": "The draw fails. What should I do?",
+        "a": "You need at least 3 participants, and 4 or more for real anonymity. If exclusions get in the way, the app shows who they block: remove some of them."
+      },
+      "address": {
+        "q": "Who will see my delivery address?",
+        "a": "The address is stored encrypted. Santa sees only your city, the delivery service gets the full address, and the data is erased after delivery."
+      },
+      "telegram": {
+        "q": "How do I get notifications in Telegram?",
+        "a": "Sign in with Telegram and notifications turn on right away. Or open your profile, press “Connect Telegram”, then “Start” in the bot."
+      },
+      "wishlist": {
+        "q": "Can I change my wishlist after the draw?",
+        "a": "Yes, any time: Santa sees the changes immediately. A wish’s price can’t be higher than the group budget."
+      },
+      "leave": {
+        "q": "How do I leave or delete a group?",
+        "a": "A member can leave before the draw, and the organizer can delete the group at any time. The button is at the bottom of the group page."
+      }
+    }
   }
 }

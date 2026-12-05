@@ -9,6 +9,8 @@ export const telegramEnabled = () => Boolean(config.TELEGRAM_BOT_TOKEN);
 
 let resolvedUsername = config.TELEGRAM_BOT_USERNAME.replace(/^@/, '');
 export const botUsername = () => resolvedUsername;
+export const supportEnabled = () => telegramEnabled() && Boolean(config.TELEGRAM_SUPPORT_CHAT_ID.trim());
+const supportChat = () => config.TELEGRAM_SUPPORT_CHAT_ID.trim();
 
 type Locale = 'ru' | 'kk' | 'en';
 const LOCALES: Locale[] = ['ru', 'kk', 'en'];
@@ -125,14 +127,77 @@ async function linkedUser(chatId: string) {
   return u ?? null;
 }
 
+const TAG_RE = /#u(-?\d+)(?:\s+(ru|kk|en))?/;
+
+async function forwardToSupport(msg: any, locale: Locale) {
+  const chatId = String(msg.chat.id);
+  const user = await linkedUser(chatId);
+  const from = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ') || 'Без имени';
+  const who = [
+    `Вопрос в поддержку #u${chatId} ${locale}`,
+    `От: ${from}${msg.from?.username ? ` (@${msg.from.username})` : ''}`,
+    `Аккаунт: ${user ? `${user.name}, ${user.email.endsWith('@telegram.local') ? 'вход через Telegram' : user.email}` : 'не привязан'}`,
+    'Ответьте реплаем на это сообщение, и бот перешлёт ответ.',
+  ].join('\n');
+  if (msg.text) {
+    await call('sendMessage', { chat_id: supportChat(), text: `${who}\n\n${msg.text}`, disable_web_page_preview: true });
+  } else {
+    await call('copyMessage', {
+      chat_id: supportChat(),
+      from_chat_id: chatId,
+      message_id: msg.message_id,
+      caption: `${who}${msg.caption ? `\n\n${msg.caption}` : ''}`.slice(0, 1024),
+    });
+  }
+  await sendTelegram(chatId, t('tg_support_received', locale), undefined, locale);
+}
+
+async function handleSupportReply(msg: any) {
+  const original = msg.reply_to_message;
+  if (!original?.from?.is_bot) return;
+  const tag = String(original.text ?? original.caption ?? '').match(TAG_RE);
+  if (!tag) return;
+  const userChat = tag[1];
+  const locale = (tag[2] as Locale) ?? 'ru';
+  if (msg.text) {
+    await call('sendMessage', { chat_id: userChat, text: `${t('tg_support_answer', locale)}\n\n${msg.text}`, disable_web_page_preview: true });
+  } else {
+    await call('sendMessage', { chat_id: userChat, text: t('tg_support_answer', locale) });
+    await call('copyMessage', { chat_id: userChat, from_chat_id: msg.chat.id, message_id: msg.message_id });
+  }
+  await call('sendMessage', { chat_id: msg.chat.id, text: 'Ответ отправлен', reply_to_message_id: msg.message_id }).catch(() => {});
+}
+
 async function handleUpdate(update: any) {
   const msg = update.message;
-  if (!msg?.text || msg.chat?.type !== 'private') return;
+  if (!msg?.chat) return;
+  const rawText = String(msg.text ?? '').trim();
+  const firstWord = rawText.split(/\s+/, 1)[0] ?? '';
+  const bareCommand = firstWord.startsWith('/') ? firstWord.split('@')[0] : '';
+
+  if (bareCommand === '/chatid') {
+    return call('sendMessage', { chat_id: msg.chat.id, text: `chat_id: ${msg.chat.id}` });
+  }
+  if (msg.chat.type !== 'private') {
+    if (supportEnabled() && String(msg.chat.id) === supportChat()) await handleSupportReply(msg);
+    return;
+  }
+  if (!msg.text) {
+    if (supportEnabled() && (msg.photo || msg.document)) {
+      return forwardToSupport(msg, localeOf(String(msg.from?.language_code ?? 'ru')));
+    }
+    return;
+  }
   const chatId = String(msg.chat.id);
   const locale = localeOf(String(msg.from?.language_code ?? 'ru'));
-  const [command, arg] = msg.text.trim().split(/\s+/, 2);
+  const [rawCommand, arg] = msg.text.trim().split(/\s+/, 2);
+  const command = rawCommand.split('@')[0];
   const site = siteUrl();
   const openSite = [{ text: t('tg_open_site', locale), url: site }];
+
+  if ((command === '/start' && arg === 'support') || command === '/support') {
+    return sendTelegram(chatId, t(supportEnabled() ? 'tg_support_intro' : 'tg_support_off', locale), undefined, locale);
+  }
 
   if (command === '/start' && arg?.startsWith('login_')) {
     const pending = pendingLogins.get(arg.slice(6));
@@ -180,12 +245,15 @@ async function handleUpdate(update: any) {
     return sendTelegram(chatId, t('tg_unlinked', loc));
   }
 
+  if (!command.startsWith('/') && supportEnabled()) return forwardToSupport(msg, loc);
+
   return sendTelegram(chatId, t('tg_help', loc), undefined, loc, openSite);
 }
 
 async function setupBot(log: (msg: string) => void) {
   const commands = (l: Locale) => [
     { command: 'groups', description: t('tg_cmd_groups', l) },
+    { command: 'support', description: t('tg_cmd_support', l) },
     { command: 'help', description: t('tg_cmd_help', l) },
     { command: 'stop', description: t('tg_cmd_stop', l) },
   ];

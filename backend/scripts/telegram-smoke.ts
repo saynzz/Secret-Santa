@@ -5,6 +5,7 @@ const TG_PORT = 3901;
 const APP_PORT = Number(process.env.TG_SMOKE_PORT ?? 3902);
 const API = `http://localhost:${APP_PORT}/api`;
 const TOKEN = 'test-bot-token';
+const SUPPORT_CHAT = -100500;
 
 type Sent = { chat_id: string; text: string; reply_markup?: { inline_keyboard: { text: string; url: string }[][] } };
 const sent: Sent[] = [];
@@ -47,6 +48,13 @@ const tg = createServer((req, res) => {
   });
 });
 
+function sayInGroup(text: string, replyTo?: unknown) {
+  queue.push({
+    update_id: updateId++,
+    message: { message_id: updateId, chat: { id: SUPPORT_CHAT, type: 'supergroup' }, from: { id: 1, first_name: 'Админ' }, text, ...(replyTo ? { reply_to_message: replyTo } : {}) },
+  });
+}
+
 function say(chatId: number, text: string, from: Record<string, unknown> = {}) {
   queue.push({
     update_id: updateId++,
@@ -88,6 +96,7 @@ async function main() {
       TELEGRAM_BOT_TOKEN: TOKEN,
       TELEGRAM_BOT_USERNAME: '',
       TELEGRAM_API_BASE: `http://localhost:${TG_PORT}`,
+      TELEGRAM_SUPPORT_CHAT_ID: String(SUPPORT_CHAT),
       FRONTEND_URL: 'https://santa.example.com',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -104,6 +113,8 @@ async function main() {
     check(calls.includes('setMyCommands') && calls.includes('setMyDescription'), 'команды и описание бота выставлены при старте');
     const opts = await call('GET', '/auth/options');
     check(opts.body.telegram?.bot === 'santa_test_bot', 'имя бота узнано через getMe, без TELEGRAM_BOT_USERNAME');
+    check(opts.body.support?.url === 'https://t.me/santa_test_bot?start=support', 'сайт получает ссылку на поддержку');
+    check(calls.includes('setMyCommands'), 'в меню бота есть команды');
 
     console.log('2. Вход через Telegram');
     const start = await call('POST', '/auth/telegram/start');
@@ -159,8 +170,27 @@ async function main() {
 
     say(7777, '/groups');
     check((await waitFor(() => lastTo(7777)))?.text.includes('не связан'), 'незнакомому чату /groups подсказывает подключиться');
-    say(5002, 'привет');
-    check((await waitFor(() => sent.slice(before).find((m) => String(m.chat_id) === '5002' && m.text.includes('/groups —'))))?.text, 'на любой текст — подсказка по командам');
+    say(5002, '/help');
+    check((await waitFor(() => sent.slice(before).find((m) => String(m.chat_id) === '5002' && m.text.includes('/support —'))))?.text, '/help показывает команды, включая поддержку');
+
+    console.log('5. Поддержка');
+    say(5002, '/start support');
+    check((await waitFor(() => sent.slice(before).find((m) => String(m.chat_id) === '5002' && m.text.includes('Поддержка'))))?.text, 'ссылка с сайта открывает поддержку в боте');
+    say(5002, 'Не могу вступить в группу, пишет что код неверный');
+    const ticket = await waitFor(() => sent.find((m) => String(m.chat_id) === String(SUPPORT_CHAT) && m.text.includes('код неверный')));
+    check(ticket?.text.includes('#u5002 ru') && ticket.text.includes('Болат'), 'вопрос пришёл в чат команды с меткой и именем аккаунта');
+    check((await waitFor(() => sent.slice(before).find((m) => String(m.chat_id) === '5002' && m.text.includes('передан команде'))))?.text, 'пользователь получил подтверждение');
+    sayInGroup('Проверьте, что код из 6 символов, и попробуйте ещё раз', { from: { is_bot: true }, text: ticket?.text });
+    const answer = await waitFor(() => sent.find((m) => String(m.chat_id) === '5002' && m.text.includes('Ответ поддержки')));
+    check(answer?.text.includes('код из 6 символов'), 'ответ реплаем вернулся пользователю');
+    check(await waitFor(() => sent.find((m) => String(m.chat_id) === String(SUPPORT_CHAT) && m.text === 'Ответ отправлен')), 'команде пришло подтверждение отправки');
+    const sentBefore = sent.length;
+    sayInGroup('просто болтаем в чате команды');
+    sayInGroup('ответ не тому', { from: { is_bot: false }, text: 'что-то' });
+    await new Promise((r) => setTimeout(r, 600));
+    check(!sent.slice(sentBefore).some((m) => String(m.chat_id) === '5002'), 'обычные сообщения команды пользователям не уходят');
+    sayInGroup('/chatid@santa_test_bot');
+    check(await waitFor(() => sent.find((m) => m.text === `chat_id: ${SUPPORT_CHAT}`)), '/chatid подсказывает id чата для настройки');
     say(5003, '/start login_' + 'a'.repeat(24));
     check((await waitFor(() => lastTo(5003)))?.text.includes('устарела'), 'просроченная ссылка входа — понятное сообщение');
 

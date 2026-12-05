@@ -109,6 +109,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <Link to={`${other}?next=${encodeURIComponent(next)}`} className="block text-center text-sm font-medium text-ink/60 underline-offset-4 hover:text-ink hover:underline">
             {t(mode === 'login' ? 'auth.noAccount' : 'auth.haveAccount')}
           </Link>
+          <Link to="/help" className="block text-center text-sm font-medium text-ink/45 underline-offset-4 hover:text-ink hover:underline">
+            {t('help.link')}
+          </Link>
         </form>
       </div>
 

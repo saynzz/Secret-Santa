@@ -103,6 +103,11 @@ export function WelcomePage() {
             </li>
           ))}
         </ol>
+        <p className="mt-6 text-center">
+          <Link to="/help" className="text-sm font-semibold text-ice underline-offset-4 hover:text-white hover:underline">
+            {t('help.link')}
+          </Link>
+        </p>
       </section>
 
       <WinterScene />

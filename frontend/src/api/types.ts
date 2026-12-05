@@ -19,6 +19,7 @@ export interface Me extends PublicUser {
 
 export interface AuthOptions {
   telegram: { bot: string } | null;
+  support: { url: string } | null;
 }
 
 export interface TelegramLoginStart {

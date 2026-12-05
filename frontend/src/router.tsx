@@ -14,6 +14,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { RecipientPage } from './pages/RecipientPage';
 import { RevealPage } from './pages/RevealPage';
 import { WelcomePage } from './pages/WelcomePage';
+import { HelpPage } from './pages/HelpPage';
 import { WishlistPage } from './pages/WishlistPage';
 
 function RequireAuth() {
@@ -29,6 +30,7 @@ function RequireAuth() {
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <WelcomePage /> },
+  { path: '/help', element: <HelpPage /> },
   { path: '/login', element: <AuthPage mode="login" /> },
   { path: '/register', element: <AuthPage mode="register" /> },
   { path: '/courier', element: <CourierPage /> },

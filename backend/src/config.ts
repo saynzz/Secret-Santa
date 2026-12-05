@@ -10,6 +10,7 @@ const schema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().optional().default(''),
   TELEGRAM_BOT_USERNAME: z.string().optional().default(''),
   TELEGRAM_API_BASE: z.string().optional().default('https://api.telegram.org'),
+  TELEGRAM_SUPPORT_CHAT_ID: z.string().optional().default(''),
   REMINDER_DAYS_BEFORE: z.coerce.number().default(3),
   DATABASE_SSL: z
     .string()

@@ -7,7 +7,7 @@ import { checkPassword, hashPassword, signToken } from '../lib/auth.js';
 import { ApiError, conflict } from '../lib/errors.js';
 import { me } from '../lib/serializers.js';
 import { parse } from '../lib/validate.js';
-import { botUsername, checkTelegramLogin, createTelegramLogin, localeOf, sendTelegram, telegramEnabled, type TelegramProfile } from '../services/telegram.js';
+import { botUsername, checkTelegramLogin, createTelegramLogin, localeOf, sendTelegram, supportEnabled, telegramEnabled, type TelegramProfile } from '../services/telegram.js';
 import { t } from '../services/texts.js';
 
 export const TELEGRAM_EMAIL_DOMAIN = 'telegram.local';
@@ -76,6 +76,7 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.get('/auth/options', async () => ({
     telegram: telegramEnabled() && botUsername() ? { bot: botUsername() } : null,
+    support: supportEnabled() && botUsername() ? { url: `https://t.me/${botUsername()}?start=support` } : null,
   }));
 
   app.post('/auth/telegram/start', { config: rateLimit }, async () => {
