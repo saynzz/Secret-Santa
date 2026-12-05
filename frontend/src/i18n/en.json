@@ -28,7 +28,12 @@
     "submitRegister": "Create account",
     "noAccount": "No account? Sign up",
     "haveAccount": "Already have an account? Log in",
-    "tagline": "Draw names, share wishlists and chat anonymously — no paper slips, no mix-ups"
+    "tagline": "Draw names, share wishlists and chat anonymously — no paper slips, no mix-ups",
+    "or": "or",
+    "telegram": "Sign in with Telegram",
+    "telegramWaiting": "Open @{{bot}} and press “Start” — you will be signed in automatically.",
+    "telegramExpired": "The link has expired — press the button again.",
+    "telegramUnavailable": "Telegram sign-in is unavailable right now."
   },
   "status": {
     "OPEN": "Gathering members",
@@ -48,7 +53,10 @@
     "organizer": "Organizer",
     "hello": "Hi, {{name}}!",
     "subtitle": "Start a gift exchange or join one with a code from friends",
-    "youOrganize": "You organize this"
+    "youOrganize": "You organize this",
+    "tgNudgeTitle": "Telegram notifications",
+    "tgNudgeText": "The bot will message you when the draw happens, your Santa writes and gift day comes.",
+    "tgNudgeAction": "Connect"
   },
   "create": {
     "title": "New group",
@@ -205,7 +213,8 @@
     "shipment_cancelled": "Shipment {{code}} in “{{group}}” was cancelled",
     "shipment_accepted": "Parcel {{code}} was accepted by the carrier and is on its way",
     "pickup_code": "Gift time in “{{group}}”! Your gift is labelled {{code}}",
-    "pickup_code_place": "Gift time in “{{group}}”! Your gift is labelled {{code}} and waits for you here: {{place}}"
+    "pickup_code_place": "Gift time in “{{group}}”! Your gift is labelled {{code}} and waits for you here: {{place}}",
+    "member_joined": "{{name}} joined “{{group}}”. Members: {{count}}"
   },
   "profile": {
     "title": "Profile",
@@ -217,13 +226,15 @@
     "telegramConnect": "Connect Telegram",
     "telegramConnected": "Telegram connected",
     "telegramDisconnect": "Disconnect",
-    "telegramAfter": "Press “Start” in the bot, then refresh this page",
+    "telegramAfter": "Press “Start” in the bot — the status will update by itself.",
     "deleteAccount": "Delete account",
     "deleteConfirm": "Delete your account and all data? Groups you organize will be deleted for everyone.",
     "effects": "Festive effects",
     "effectsHint": "Snow, twinkling lights and Santa flying by",
     "changePhoto": "Upload photo",
-    "removePhoto": "Remove photo"
+    "removePhoto": "Remove photo",
+    "viaTelegram": "Signed in with Telegram",
+    "telegramOff": "The Telegram bot is not set up on the server yet."
   },
   "reveal": {
     "title": "Who gifted whom",

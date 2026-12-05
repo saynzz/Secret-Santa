@@ -11,11 +11,23 @@ export interface PublicUser {
 }
 
 export interface Me extends PublicUser {
-  email: string;
+  email: string | null;
   locale: Locale;
   telegramLinked: boolean;
   createdAt: string;
 }
+
+export interface AuthOptions {
+  telegram: { bot: string } | null;
+}
+
+export interface TelegramLoginStart {
+  code: string;
+  url: string;
+  expiresInSec: number;
+}
+
+export type TelegramLoginCheck = { status: 'pending' | 'expired' } | ({ status: 'confirmed' } & AuthResponse);
 
 export interface AuthResponse {
   token: string;

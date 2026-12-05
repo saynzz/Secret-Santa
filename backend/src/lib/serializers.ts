@@ -11,7 +11,7 @@ export const publicUser = (u: Pick<User, 'id' | 'name' | 'avatarUrl'> & { delete
 
 export const me = (u: User) => ({
   id: u.id,
-  email: u.email,
+  email: u.email.endsWith('@telegram.local') ? null : u.email,
   name: u.name,
   avatarUrl: u.avatarUrl,
   locale: u.locale,

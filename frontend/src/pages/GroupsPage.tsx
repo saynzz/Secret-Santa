@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Building2, Plane, Plus } from 'lucide-react';
+import { Building2, Plane, Plus, Send, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/endpoints';
 import type { GroupSummary } from '../api/types';
 import { StageDots } from '../components/StageGarland';
+import { useAuthOptions } from '../components/TelegramLogin';
 import { ErrorText, GiftBox, Loading } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { formatDate, formatMoney } from '../lib/format';
@@ -52,6 +53,8 @@ export function GroupsPage() {
           <button className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/20">{t('groups.joinByCode')}</button>
         </form>
       </section>
+
+      <TelegramNudge />
 
       {isLoading && <Loading />}
       <ErrorText error={error} />
@@ -113,5 +116,49 @@ function GroupCard({ g }: { g: GroupSummary }) {
       </dl>
       {g.myRole === 'ORGANIZER' && <p className="mt-2 text-xs font-semibold text-ink/45">{t('groups.youOrganize')}</p>}
     </Link>
+  );
+}
+
+const NUDGE_KEY = 'tg_nudge_hidden';
+
+function TelegramNudge() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { data: options } = useAuthOptions();
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(NUDGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (hidden || !user || user.telegramLinked || !options?.telegram) return null;
+  return (
+    <section className="glass relative flex items-center gap-4 rounded-2xl p-4 pr-12">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#2AABEE] text-white" aria-hidden>
+        <Send size={20} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-bold">{t('groups.tgNudgeTitle')}</p>
+        <p className="text-sm text-ink/60">{t('groups.tgNudgeText')}</p>
+        <Link to="/profile" className="mt-1.5 inline-block text-sm font-bold text-sky hover:underline">
+          {t('groups.tgNudgeAction')}
+        </Link>
+      </div>
+      <button
+        aria-label={t('common.close')}
+        className="absolute top-3 right-3 grid size-8 place-items-center rounded-full text-ink/40 hover:bg-white/10 hover:text-ink"
+        onClick={() => {
+          try {
+            localStorage.setItem(NUDGE_KEY, '1');
+          } catch {
+            return setHidden(true);
+          }
+          setHidden(true);
+        }}
+      >
+        <X size={16} />
+      </button>
+    </section>
   );
 }

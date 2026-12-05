@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
+import type { AuthResponse } from '../api/types';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/endpoints';
@@ -8,6 +9,7 @@ import { Aurora } from '../components/festive/Aurora';
 import { Snowfall } from '../components/festive/Snowfall';
 import { WinterScene } from '../components/festive/WinterScene';
 import { LogoStar } from '../components/Layout';
+import { TelegramLogin } from '../components/TelegramLogin';
 import { ErrorText } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
@@ -35,6 +37,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       nav(next, { replace: true });
     },
   });
+
+  const onTelegram = useCallback(
+    (r: AuthResponse) => {
+      setSession(r);
+      nav(next, { replace: true });
+    },
+    [setSession, nav, next],
+  );
 
   if (user) return <Navigate to={next} replace />;
 
@@ -94,6 +104,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <button className="btn-primary w-full" disabled={m.isPending}>
             {t(mode === 'login' ? 'auth.submitLogin' : 'auth.submitRegister')}
           </button>
+          <TelegramLogin onSession={onTelegram} />
           <Link to={`${other}?next=${encodeURIComponent(next)}`} className="block text-center text-sm font-medium text-ink/60 underline-offset-4 hover:text-ink hover:underline">
             {t(mode === 'login' ? 'auth.noAccount' : 'auth.haveAccount')}
           </Link>

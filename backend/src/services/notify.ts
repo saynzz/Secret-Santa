@@ -22,7 +22,8 @@ export type NotificationType =
   | 'shipment_cancelled'
   | 'shipment_accepted'
   | 'pickup_code'
-  | 'pickup_code_place';
+  | 'pickup_code_place'
+  | 'member_joined';
 
 function linkFor(type: NotificationType, groupId: string) {
   const base = `${config.FRONTEND_URL.split(',')[0]}/groups/${groupId}`;

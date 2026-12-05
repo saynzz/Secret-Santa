@@ -1,7 +1,10 @@
 import { API_URL, ApiError, request } from './client';
 import type {
   AppNotification,
+  AuthOptions,
   AuthResponse,
+  TelegramLoginCheck,
+  TelegramLoginStart,
   ChatMessage,
   ChatSide,
   CourierShipment,
@@ -60,6 +63,9 @@ export const api = {
     register: (b: { email: string; password: string; name: string; locale?: Locale }) =>
       post<AuthResponse>('/auth/register', b),
     login: (b: { email: string; password: string }) => post<AuthResponse>('/auth/login', b),
+    options: () => get<AuthOptions>('/auth/options'),
+    telegramStart: () => post<TelegramLoginStart>('/auth/telegram/start'),
+    telegramCheck: (code: string) => post<TelegramLoginCheck>('/auth/telegram/check', { code }),
   },
 
   me: {

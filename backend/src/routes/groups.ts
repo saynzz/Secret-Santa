@@ -227,12 +227,22 @@ export async function groupRoutes(app: FastifyInstance) {
   app.post('/invites/:code/join', async (req) => {
     const group = await groupByCode((req.params as { code: string }).code);
     if (group.status !== 'OPEN') throw conflict('ALREADY_DRAWN', 'Жеребьёвка уже прошла, вступить нельзя');
-    await db
+    const inserted = await db
       .insert(memberships)
       .values({ groupId: group.id, userId: req.userId })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: memberships.id });
     await resetDrawError(group.id);
-    emitToUsers(await memberIds(group.id), 'group:updated', { groupId: group.id });
+    const memberList = await memberIds(group.id);
+    emitToUsers(memberList, 'group:updated', { groupId: group.id });
+    if (inserted.length && group.organizerId !== req.userId) {
+      const [joiner] = await db.select({ name: users.name }).from(users).where(eq(users.id, req.userId));
+      await notifyMany([group.organizerId], 'member_joined', group.id, {
+        group: group.name,
+        name: joiner?.name ?? '',
+        count: memberList.length,
+      });
+    }
     return { groupId: group.id };
   });
 
