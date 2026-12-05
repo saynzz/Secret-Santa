@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { db, users } from '../db/index.js';
 import { checkPassword, hashPassword, signToken } from '../lib/auth.js';
@@ -54,10 +54,21 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-const rateLimit = { rateLimit: { max: 20, timeWindow: '1 minute' } };
+const perIp = { rateLimit: { max: 120, timeWindow: '1 minute' } };
+const perAccount = {
+  rateLimit: {
+    max: 10,
+    timeWindow: '1 minute',
+    hook: 'preHandler' as const,
+    keyGenerator: (req: FastifyRequest) => {
+      const email = (req.body as { email?: unknown } | undefined)?.email;
+      return `${req.ip}:${typeof email === 'string' ? email.trim().toLowerCase() : ''}`;
+    },
+  },
+};
 
 export async function authRoutes(app: FastifyInstance) {
-  app.post('/auth/register', { config: rateLimit }, async (req, reply) => {
+  app.post('/auth/register', { config: perIp }, async (req, reply) => {
     const body = parse(registerSchema, req.body);
     const [exists] = await db.select({ id: users.id }).from(users).where(eq(users.email, body.email));
     if (exists) throw conflict('EMAIL_TAKEN', 'Этот email уже зарегистрирован');
@@ -79,12 +90,12 @@ export async function authRoutes(app: FastifyInstance) {
     support: supportEnabled() && botUsername() ? { url: `https://t.me/${botUsername()}?start=support` } : null,
   }));
 
-  app.post('/auth/telegram/start', { config: rateLimit }, async () => {
+  app.post('/auth/telegram/start', { config: perIp }, async () => {
     if (!telegramEnabled() || !botUsername()) throw new ApiError(503, 'TELEGRAM_DISABLED', 'Вход через Telegram не настроен на сервере');
     return createTelegramLogin();
   });
 
-  app.post('/auth/telegram/check', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req) => {
+  app.post('/auth/telegram/check', { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } }, async (req) => {
     const { code } = parse(z.object({ code: z.string().regex(/^[0-9a-f]{24}$/) }), req.body);
     const r = checkTelegramLogin(code);
     if (r.status !== 'confirmed') return { status: r.status };
@@ -95,7 +106,7 @@ export async function authRoutes(app: FastifyInstance) {
     return { status: 'confirmed', token: signToken(user.id), user: me(user) };
   });
 
-  app.post('/auth/login', { config: rateLimit }, async (req) => {
+  app.post('/auth/login', { config: perAccount }, async (req) => {
     const body = parse(loginSchema, req.body);
     const [user] = await db.select().from(users).where(eq(users.email, body.email));
     if (!user || !(await checkPassword(body.password, user.passwordHash))) {

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, count, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -235,12 +235,26 @@ export async function groupRoutes(app: FastifyInstance) {
     await resetDrawError(group.id);
     const memberList = await memberIds(group.id);
     emitToUsers(memberList, 'group:updated', { groupId: group.id });
-    if (inserted.length && group.organizerId !== req.userId) {
+    const position = inserted.length
+      ? (
+          await db
+            .select({ n: count() })
+            .from(memberships)
+            .where(
+              and(
+                eq(memberships.groupId, group.id),
+                lte(memberships.joinedAt, sql`(select m.joined_at from memberships m where m.id = ${inserted[0].id})`),
+              ),
+            )
+        )[0].n
+      : 0;
+    const worthNotifying = position <= 10 || position % 10 === 0;
+    if (inserted.length && group.organizerId !== req.userId && worthNotifying) {
       const [joiner] = await db.select({ name: users.name }).from(users).where(eq(users.id, req.userId));
       await notifyMany([group.organizerId], 'member_joined', group.id, {
         group: group.name,
         name: joiner?.name ?? '',
-        count: memberList.length,
+        count: position,
       });
     }
     return { groupId: group.id };

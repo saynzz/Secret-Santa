@@ -19,7 +19,7 @@ import { wishlistRoutes } from './routes/wishlist.js';
 import { initRealtime } from './services/realtime.js';
 
 export async function buildApp(opts: { logger?: boolean } = {}) {
-  const app = Fastify({ logger: opts.logger ?? true, bodyLimit: 2 * 1024 * 1024 });
+  const app = Fastify({ logger: opts.logger ?? true, bodyLimit: 2 * 1024 * 1024, trustProxy: true });
 
   await app.register(cors, {
     origin: config.FRONTEND_URL.split(','),

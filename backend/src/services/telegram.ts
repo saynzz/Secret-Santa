@@ -15,13 +15,38 @@ const supportChat = () => config.TELEGRAM_SUPPORT_CHAT_ID.trim();
 type Locale = 'ru' | 'kk' | 'en';
 const LOCALES: Locale[] = ['ru', 'kk', 'en'];
 
-async function call(method: string, body: unknown) {
+const SEND_METHODS = new Set(['sendMessage', 'copyMessage']);
+const SEND_INTERVAL_MS = 40;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let sendQueue: Promise<void> = Promise.resolve();
+let nextSendAt = 0;
+
+function sendSlot(): Promise<void> {
+  const slot = sendQueue.then(async () => {
+    const wait = nextSendAt - Date.now();
+    if (wait > 0) await sleep(wait);
+    nextSendAt = Date.now() + SEND_INTERVAL_MS;
+  });
+  sendQueue = slot;
+  return slot;
+}
+
+type TgResponse = { ok: boolean; result?: any; description?: string; error_code?: number; parameters?: { retry_after?: number } };
+
+async function call(method: string, body: unknown, attempt = 0): Promise<any> {
+  if (SEND_METHODS.has(method)) await sendSlot();
   const res = await fetch(`${API()}/${method}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const json = (await res.json()) as { ok: boolean; result?: any; description?: string };
+  const json = (await res.json()) as TgResponse;
+  if (!json.ok && json.error_code === 429 && attempt < 5) {
+    const retry = Math.min(Math.max(json.parameters?.retry_after ?? 1, 1), 60);
+    nextSendAt = Math.max(nextSendAt, Date.now() + retry * 1000);
+    await sleep(retry * 1000);
+    return call(method, body, attempt + 1);
+  }
   if (!json.ok) throw new Error(`Telegram ${method}: ${json.description}`);
   return json.result;
 }
