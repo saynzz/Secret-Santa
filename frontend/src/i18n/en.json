@@ -108,7 +108,13 @@
     "removeMember": "Remove {{name}} from the group",
     "threeWarning": "With three people anonymity is mathematically impossible: knowing who you gift reveals your own Santa. Invite at least one more person.",
     "member": "Member",
-    "recipientHintOffice": "Tap to open the gift and see your recipient’s code"
+    "recipientHintOffice": "Tap to open the gift and see your recipient’s code",
+    "exchangeTitle": "Gift exchange",
+    "exchangeHintOffice": "Recipients will get their codes automatically on {{date}}. For a demo you can hand out the gifts right now.",
+    "exchangeHintRemote": "Exchange day starts on {{date}}. You can start it right now.",
+    "exchangeNow": "Hand out gifts now",
+    "exchangeConfirmOffice": "Hand out gifts now? Every recipient instantly gets their box code, and then you can reveal who gave to whom.",
+    "exchangeConfirmRemote": "Start exchange day now? After that you can reveal who gave to whom."
   },
   "join": {
     "title": "Group invitation",
@@ -443,7 +449,8 @@
     "BAD_TRANSITION": "This status change is not allowed",
     "TELEGRAM_DISABLED": "The Telegram bot is not set up on the server",
     "IMAGE_TYPE": "Choose an image file",
-    "IMAGE_TOO_BIG": "The image is too large"
+    "IMAGE_TOO_BIG": "The image is too large",
+    "ALREADY_REVEALED": "Pairs are already revealed"
   },
   "help": {
     "title": "Help",

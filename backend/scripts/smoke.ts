@@ -292,6 +292,7 @@ console.log('7д. Офисный формат: коды вместо имён');
   check(og.status === 201 && og.body.mode === 'OFFICE' && og.body.place === PLACE, 'создана офисная группа с местом сбора');
   for (const u of [b, c]) await call('POST', `/invites/${og.body.inviteCode}/join`, u.token);
   await call('POST', `/groups/${og.body.id}/wishlist/items`, c.token, { title: 'Тёплые носки с оленями' });
+  check((await call('POST', `/groups/${og.body.id}/exchange-now`, org.token)).body.error?.code === 'NOT_DRAWN', 'вручить до жеребьёвки нельзя');
   check((await call('POST', `/groups/${og.body.id}/draw`, org.token)).status === 200, 'жеребьёвка в офисной группе прошла');
 
   const people = [org, b, c];
@@ -313,18 +314,21 @@ console.log('7д. Офисный формат: коды вместо имён');
   check([...codes.values()].every((code) => !detail.raw.includes(code)), 'организатор кодов не видит');
   check(detail.body.members.every((m: any) => m.hasWishlist === null), 'после жеребьёвки не видно, у кого заполнен вишлист');
 
-  await call('PATCH', `/groups/${og.body.id}`, org.token, { exchangeAt: new Date(Date.now() - 1000).toISOString() });
+  check(detail.body.canExchangeNow === true, 'организатору доступна кнопка «Вручить подарки сейчас»');
+  check((await call('GET', `/groups/${og.body.id}`, b.token)).body.canExchangeNow === false, 'участнику кнопка вручения недоступна');
+  check((await call('POST', `/groups/${og.body.id}/exchange-now`, b.token)).status === 403, 'участник не может запустить вручение');
+  const ex = await call('POST', `/groups/${og.body.id}/exchange-now`, org.token);
+  check(ex.status === 200, 'организатор вручил подарки вручную');
   const after = await call('GET', `/groups/${og.body.id}/my-gift`, c.token);
   const expected = [...codes.entries()].find(([giver]) => giver !== c.id && after.body.pickupCode === codes.get(giver));
   check(Boolean(expected) && after.body.place === PLACE, `после таймера получатель видит код своей коробки ${after.body.pickupCode}`);
-  if (process.env.SMOKE_CRON === '1') {
-    let got = false;
-    for (let i = 0; i < 15 && !got; i++) {
-      await new Promise((r) => setTimeout(r, 5000));
-      got = (await call('GET', '/notifications', c.token)).body.items.some((n: any) => n.type === 'pickup_code_place' && n.data.code === after.body.pickupCode);
-    }
-    check(got, 'cron прислал получателю уведомление с кодом');
-  } else console.log('  · SMOKE_CRON не задан — ожидание уведомления от cron пропущено');
+  const codeNotes = (await call('GET', '/notifications', c.token)).body.items.filter((n: any) => n.type === 'pickup_code_place' && n.data.code === after.body.pickupCode);
+  check(codeNotes.length === 1, 'уведомление с кодом пришло сразу после ручного вручения');
+  const afterDetail = await call('GET', `/groups/${og.body.id}`, org.token);
+  check(afterDetail.body.canExchangeNow === false && afterDetail.body.canReveal === true, 'после вручения кнопка исчезла и стало доступно раскрытие');
+  await call('POST', `/groups/${og.body.id}/exchange-now`, org.token);
+  const again = (await call('GET', '/notifications', c.token)).body.items.filter((n: any) => n.type === 'pickup_code_place');
+  check(again.length === 1, 'повторное нажатие не рассылает коды второй раз');
 }
 
 console.log('7в. Сканирование всех ответов API до раскрытия');

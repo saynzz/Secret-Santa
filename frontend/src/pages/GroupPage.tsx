@@ -297,6 +297,14 @@ function DrawnStage({ g }: { g: GroupDetail }) {
     mutationFn: () => api.reveal.run(g.id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['group', g.id] }),
   });
+  const exchange = useMutation({
+    mutationFn: () => api.reveal.exchangeNow(g.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['group', g.id] });
+      qc.invalidateQueries({ queryKey: ['myGift', g.id] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
 
   return (
     <>
@@ -365,6 +373,26 @@ function DrawnStage({ g }: { g: GroupDetail }) {
       {g.mode === 'REMOTE' && <DeliveryTile groupId={g.id} />}
 
       {g.progress && <Progress p={g.progress} />}
+
+      {g.canExchangeNow && (
+        <section className="tag space-y-3 text-center">
+          <div className="flex justify-center">
+            <span className="grid size-14 place-items-center rounded-full border border-lantern/50 text-lantern">
+              <Gift size={24} />
+            </span>
+          </div>
+          <h2 className="font-display text-[1.5rem] font-semibold">{t('group.exchangeTitle')}</h2>
+          <p className="text-sm text-ink/60">{t(g.mode === 'OFFICE' ? 'group.exchangeHintOffice' : 'group.exchangeHintRemote', { date: formatDate(g.exchangeAt) })}</p>
+          <ErrorText error={exchange.error} />
+          <button
+            className="btn-secondary w-full text-base"
+            disabled={exchange.isPending}
+            onClick={() => confirm(t(g.mode === 'OFFICE' ? 'group.exchangeConfirmOffice' : 'group.exchangeConfirmRemote')) && exchange.mutate()}
+          >
+            <Gift size={18} aria-hidden /> {t('group.exchangeNow')}
+          </button>
+        </section>
+      )}
 
       <ErrorText error={reveal.error} />
       {g.canReveal && (

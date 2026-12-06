@@ -64,6 +64,7 @@ export interface GroupDetail extends GroupSummary {
   chatUnread: { recipient: number; santa: number } | null;
   lastDrawError: string | null;
   canReveal: boolean;
+  canExchangeNow: boolean;
 }
 
 export interface InvitePreview {

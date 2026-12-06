@@ -141,6 +141,7 @@ export const api = {
 
   reveal: {
     run: (groupId: string) => post<{ ok: true }>(`/groups/${groupId}/reveal`),
+    exchangeNow: (groupId: string) => post<{ ok: true; exchangeAt: string }>(`/groups/${groupId}/exchange-now`),
     pairs: (groupId: string) => get<RevealPair[]>(`/groups/${groupId}/reveal`),
     photo: (groupId: string, giverId: string) => get<{ photo: string }>(`/groups/${groupId}/reveal/${giverId}/photo`),
   },

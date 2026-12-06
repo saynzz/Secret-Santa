@@ -18,6 +18,7 @@ import { requireAuth } from '../lib/auth.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { groupSummary, publicUser } from '../lib/serializers.js';
 import { ids, parse, uuidSchema } from '../lib/validate.js';
+import { officePickupCodes } from '../services/cron.js';
 import { runDraw } from '../services/draw/service.js';
 import { notifyMany } from '../services/notify.js';
 import { emitToUsers } from '../services/realtime.js';
@@ -162,6 +163,7 @@ export async function groupRoutes(app: FastifyInstance) {
       chatUnread,
       lastDrawError: isOrganizer ? group.lastDrawError : null,
       canReveal: isOrganizer && group.status === 'DRAWN' && new Date() >= group.exchangeAt,
+      canExchangeNow: isOrganizer && group.status === 'DRAWN' && new Date() < group.exchangeAt,
     };
   });
 
@@ -361,6 +363,23 @@ export async function groupRoutes(app: FastifyInstance) {
     const { id } = ids(req.params, 'id');
     await requireOrganizer(id, req.userId);
     return runDraw(id);
+  });
+
+  app.post('/groups/:id/exchange-now', async (req) => {
+    const { id } = ids(req.params, 'id');
+    const { group } = await requireOrganizer(id, req.userId);
+    if (group.status === 'OPEN') throw conflict('NOT_DRAWN', 'Сначала проведите жеребьёвку');
+    if (group.status !== 'DRAWN') throw conflict('ALREADY_REVEALED', 'Пары уже раскрыты');
+    const now = new Date();
+    if (now < group.exchangeAt) {
+      await db
+        .update(groups)
+        .set({ exchangeAt: now, ...(group.drawAt > now ? { drawAt: now } : {}) })
+        .where(eq(groups.id, id));
+    }
+    await officePickupCodes();
+    emitToUsers(await memberIds(id), 'group:updated', { groupId: id });
+    return { ok: true, exchangeAt: now < group.exchangeAt ? now : group.exchangeAt };
   });
 
   app.post('/groups/:id/reveal', async (req) => {
